@@ -1167,7 +1167,48 @@
             tasks.forEach(t=>{['progress','actions','details','description'].forEach(f=>bindFieldAcknowledge(t.id,f));});
             updateStatusSummary();
             adjustActionHeights();
+        }        function appendAuthoredMessage(oldText, newText) {
+            const rawOld = String(oldText || '').trim();
+            const rawNew = String(newText || '').trim();
+            if (!rawNew || rawNew === rawOld) {
+                return oldText || '';
+            }
+            
+            // استخراج نام کاربر و زمان شمسی
+            let authorName = (currentUser && currentUser.name) ? currentUser.name : 'نامشخص';
+            let nowStr = '';
+            try {
+                if (typeof formatJalaliExact === 'function') {
+                    nowStr = formatJalaliExact(new Date());
+                } else {
+                    nowStr = new Date().toLocaleString('fa-IR');
+                }
+            } catch(e) {
+                nowStr = new Date().toLocaleString('fa-IR');
+            }
+
+            const header = `[ ${authorName} | ${nowStr} ]`;
+            const separator = 'ـــــــــــــــــــــــــــــــــــــ';
+            
+            // اگر قبلاً پیامی بوده و کاربر متن جدیدی به آن افزوده یا ویرایش کرده
+            // متن پیام جدید ثبت‌شده:
+            let messageBody = rawNew;
+            if (rawOld && rawNew.startsWith(rawOld)) {
+                messageBody = rawNew.substring(rawOld.length).trim();
+            }
+            if (!messageBody) {
+                return oldText || '';
+            }
+
+            const entry = `${header}
+${messageBody}
+${separator}`;
+            return rawOld ? `${rawOld}
+
+${entry}` : entry;
         }
+
+
 
         async function saveTaskRow(id) {
             if (!currentUser || currentUser.role === 'guest') return;
@@ -1179,9 +1220,13 @@
                     const y=document.getElementById(`comp-y-${id}`),m=document.getElementById(`comp-m-${id}`),d=document.getElementById(`comp-d-${id}`);
                     if(y&&m&&d) completion_date=`${y.value}/${m.value.padStart(2,'0')}/${d.value.padStart(2,'0')}`;
                     const p=document.getElementById(`prog-range-${id}`); if(p) progress=Number(p.value);
-                    const a=document.getElementById(`actions-text-${id}`); if(a) actions=a.value;
+                    const a=document.getElementById(`actions-text-${id}`);
+                    if(a) {
+                        actions = appendAuthoredMessage(t.actions, a.value);
+                    }
                 }
-                const de=document.getElementById(`details-text-${id}`); const details=de?de.value:(t.details||'');
+                const de=document.getElementById(`details-text-${id}`);
+                const details = de ? appendAuthoredMessage(t.details, de.value) : (t.details||'');
                 const result=await updateTask(id,{completion_date,progress,actions,details});
                 if(result.error) throw result.error;
                 await fetchTasks();
