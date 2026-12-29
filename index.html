@@ -1170,6 +1170,18 @@
         }        function appendAuthoredMessage(oldText, newText) {
             const rawOld = String(oldText || '').trim();
             const rawNew = String(newText || '').trim();
+            
+            // For non-admin users, enforce append-only validation
+            if (currentUser && currentUser.role !== 'admin') {
+                // If there's old text and new text doesn't start with it, it's an invalid edit
+                if (rawOld && !rawNew.startsWith(rawOld)) {
+                    throw new Error('شما فقط می‌توانید به انتهای متن اضافه کنید. ویرایش وسط متن مجاز نیست.');
+                }
+                // If old text exists but new text is empty (clearing), that's also invalid
+                if (rawOld && !rawNew) {
+                    throw new Error('شما نمی‌توانید متن را پاک کنید. فقط می‌توانید به انتهای آن اضافه کنید.');
+                }
+            }
             if (!rawNew || rawNew === rawOld) {
                 return oldText || '';
             }
@@ -1222,11 +1234,26 @@ ${entry}` : entry;
                     const p=document.getElementById(`prog-range-${id}`); if(p) progress=Number(p.value);
                     const a=document.getElementById(`actions-text-${id}`);
                     if(a) {
-                        actions = appendAuthoredMessage(t.actions, a.value);
+                        if (currentUser.role === 'admin') {
+                            // Admin can freely edit - save exact text
+                            actions = a.value;
+                        } else {
+                            // User must follow append-only validation
+                            actions = appendAuthoredMessage(t.actions, a.value);
+                        }
                     }
                 }
                 const de=document.getElementById(`details-text-${id}`);
-                const details = de ? appendAuthoredMessage(t.details, de.value) : (t.details||'');
+                let details = t.details || '';
+                if (de) {
+                    if (currentUser.role === 'admin') {
+                        // Admin can freely edit details
+                        details = de.value;
+                    } else {
+                        // User must follow append-only validation
+                        details = appendAuthoredMessage(t.details, de.value);
+                    }
+                }
                 const result=await updateTask(id,{completion_date,progress,actions,details});
                 if(result.error) throw result.error;
                 await fetchTasks();
