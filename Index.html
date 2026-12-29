@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پروژه احداث ساختمان اسفندیار - شرکت مهراصل</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-hover: #172554;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #cbd5e1;
+            --text: #0f172a;
+            --muted-bg: #cbd5e1;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+
+        * { box-sizing: border-box; font-family: Tahoma, system-ui, sans-serif; margin: 0; padding: 0; }
+        body { background-color: var(--bg); color: var(--text); padding: 16px; direction: rtl; }
+
+        .header-card {
+            background: var(--card); border-radius: 12px; padding: 16px 24px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex;
+            align-items: center; justify-content: space-between; margin-bottom: 20px;
+            border: 1px solid var(--border); flex-wrap: wrap; gap: 16px;
+        }
+
+        .header-brand { display: flex; align-items: center; gap: 16px; }
+        .header-brand img { height: 50px; max-width: 130px; object-fit: contain; }
+        .header-title h1 { font-size: 1.25rem; color: var(--primary); margin-bottom: 4px; }
+        .header-title p { font-size: 0.85rem; color: #64748b; }
+
+        .user-panel { display: flex; align-items: center; gap: 12px; }
+        .badge { background: #e0e7ff; color: #3730a3; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; }
+
+        #login-modal {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75);
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .login-box {
+            background: var(--card); padding: 32px; border-radius: 16px;
+            width: 100%; max-width: 420px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); text-align: center;
+        }
+        .login-box h2 { font-size: 1.3rem; color: var(--primary); margin-bottom: 20px; }
+
+        .form-group { margin-bottom: 16px; text-align: right; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 0.85rem; color: #475569; font-weight: 500; }
+        .form-control { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.88rem; outline: none; background: #fff; }
+        .form-control:focus { border-color: var(--primary); }
+
+        textarea.form-control { resize: vertical; min-height: 60px; }
+
+        .shamsi-group { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 88px; margin-inline: auto; }
+        .shamsi-group select { width: 100%; min-width: 0; padding: 5px 3px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.78rem; background: #fff; }
+        td.actions-cell, td.details-cell { height: 100%; vertical-align: top; padding: 0; }
+        .action-cell-content, .details-cell-content {
+            display: flex; flex-direction: column; height: 100%; min-height: 150px;
+            box-sizing: border-box; padding: 10px 12px; gap: 6px;
+        }
+        .action-cell-content .progress-box { flex: 0 0 auto; }
+        td.actions-cell textarea.form-control, td.details-cell textarea.form-control {
+            flex: 1 1 auto; width: 100%; height: 100%; min-height: 120px;
+            max-height: none; overflow-y: auto; resize: vertical; box-sizing: border-box;
+        }
+        .action-cell-content .progress-slider { min-height: 24px; }
+
+        .btn {
+            padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.88rem;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; width: 100%; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+
+        .table-container {
+            background: var(--card); border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            border: 1px solid var(--border); overflow-x: auto; margin-bottom: 24px;
+        }
+        table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 0.88rem; text-align: right; }
+        th { background: #f1f5f9; color: #334155; padding: 12px 14px; font-weight: 700; border-bottom: 2px solid var(--border); white-space: nowrap; }
+        td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+        tr:hover td { background-color: #f8fafc; }
+
+        .cell-readonly { background-color: var(--muted-bg) !important; color: #334155; }
+        .progress-box { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .progress-slider { flex-grow: 1; }
+        .file-link { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 4px; font-size: 0.78rem; text-decoration: none; margin: 2px; }
+        .file-link.file-read{background:#fef9c3;color:#15803d}.file-link.file-unread{background:#000;color:#ef4444;animation:warning-blink .8s steps(2,start) infinite}
+        .task-text-unread { background: #fff1f2 !important; color: #b91c1c !important; border: 2px solid #dc2626; box-shadow: 0 0 0 2px rgba(220,38,38,.18); animation: field-unread-pulse 1s ease-in-out infinite; padding: 4px 8px; border-radius: 4px; display: inline-block; }
+        @keyframes field-unread-pulse { 0%,100% { box-shadow: 0 0 0 2px #dc2626, 0 0 5px rgba(220,38,38,.45); } 50% { box-shadow: 0 0 0 3px #ef4444, 0 0 13px rgba(220,38,38,.9); } }
+        textarea.form-control.field-unread { background-color: #fff1f2; border: 2px solid #dc2626; animation: field-unread-pulse 1s ease-in-out infinite; }
+        .progress-box.field-unread .progress-slider { accent-color: #dc2626; outline: 2px solid #dc2626; outline-offset: 2px; animation: field-unread-pulse 1s ease-in-out infinite; }
+        .progress-box.field-unread .progress-ring { border-radius: 50%; animation: field-unread-pulse 1s ease-in-out infinite; }
+        .progress-box.field-unread .progress-ring circle { stroke: #fecaca; }
+        .progress-box.field-unread .progress-ring .meter { stroke: #dc2626; }
+        .progress-box.field-unread .progress-ring b, .progress-box.field-unread > span:last-child { color: #dc2626 !important; animation: field-unread-pulse 1s ease-in-out infinite; }
+
+        
+.modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+        }
+        .modal-content { background: white; border-radius: 12px; padding: 24px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+
+        .upload-status{display:inline-flex;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border-radius:24px;background:#eff6ff;color:#1e40af;font-size:.78rem;font-weight:700;min-height:34px}
+        .upload-status[hidden]{display:none}.upload-status.success{background:#ecfdf5;color:#047857}.upload-status.error{background:#fef2f2;color:#b91c1c}
+        .upload-ring{width:30px;height:30px;position:relative;display:inline-grid;place-items:center;flex:none}
+        .upload-ring svg{width:30px;height:30px;transform:rotate(-90deg);overflow:visible}.upload-ring circle{fill:none;stroke:#dbeafe;stroke-width:3}.upload-ring .ring-value{stroke:#2563eb;stroke-linecap:round;stroke-dasharray:75.4;stroke-dashoffset:75.4;transition:stroke-dashoffset .25s ease}
+        .upload-ring.pulse:after{content:'';position:absolute;inset:1px;border:1px solid #60a5fa;border-radius:50%;animation:ring-pulse 1.4s infinite;pointer-events:none}
+        .ring-label{position:absolute;font-size:8px;font-weight:800;direction:ltr;color:#1e3a8a}
+        @keyframes ring-pulse{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.8);opacity:0}}
+        .row-unread td{background:#fff7f5!important}.row-unread{box-shadow:inset -4px 0 #ef4444,0 0 13px rgba(239,68,68,.10)}
+        .receipt-badge{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:5px 9px;margin:2px 0;font-size:.75rem;line-height:1.6;font-weight:700;background:#fff1f2;color:#be123c;white-space:normal;max-width:100%;width:fit-content;overflow-wrap:anywhere}
+        .receipt-badge.unresolved { background: #000 !important; color: #ef4444 !important; border: 1px solid #020617 !important; animation: warning-blink .8s steps(2,start) infinite; }
+        .receipt-badge.resolved{background:#fef9c3;color:#15803d;border:1px solid #facc15;border-radius:8px}.receipt-badge.unresolved,.receipt-badge.pending{background:#0f172a;color:#f87171;border:1px solid #020617;border-radius:8px}.receipt-badge.neutral{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;border-radius:8px}.receipt-line{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:7px;min-width:0}.receipt-action{display:block;align-self:flex-start;max-width:100%;white-space:normal;line-height:1.6;margin-right:0!important;overflow-wrap:anywhere}
+        .progress-ring{width:40px;height:40px;display:inline-grid;place-items:center;position:relative;vertical-align:middle}.progress-ring svg{width:40px;height:40px;transform:rotate(-90deg)}.progress-ring circle{fill:none;stroke:#dbeafe;stroke-width:4}.progress-ring .meter{stroke:#2563eb;stroke-linecap:round;stroke-dasharray:100.53;transition:stroke-dashoffset .3s}.progress-ring b{position:absolute;font-size:9px;direction:ltr}
+        .file-link{word-break:break-all}
+        @media(max-width:700px){body{padding:8px}.header-card{padding:12px}.upload-status{font-size:.7rem}.receipt-line{align-items:stretch;gap:6px}.receipt-line .receipt-badge{align-self:stretch;width:100%;font-size:.72rem;padding:6px 9px;white-space:normal;overflow-wrap:anywhere}.receipt-line .receipt-action{align-self:stretch;width:100%;padding:7px 8px}}
+
+        .seen-time{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;color:#0f766e;background:#ecfdf5;border:1px dashed #34d399;border-radius:8px;padding:4px 8px;margin:2px 0;white-space:normal;overflow-wrap:anywhere;max-width:100%;direction:rtl}
+        .seen-time.resolved{color:#0f766e;background:#ecfdf5;border-color:#34d399}
+        .seen-time.pending{color:#92400e;background:#fffbeb;border-color:#fbbf24;font-weight:700}
+        .seen-time.waiting{color:#475569;background:#f1f5f9;border-color:#cbd5e1}
+        .receipt-action{margin-right:4px}
+        @media(max-width:700px){.receipt-line .seen-time{align-self:stretch;width:100%;justify-content:center;font-size:.72rem;padding:6px 9px}}
+
+        #unread-warning-modal{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.72)}
+        #unread-warning-modal.is-visible{display:flex}
+        .unread-warning-card{width:min(560px,100%);text-align:center;background:#fff;border:2px solid #f59e0b;border-radius:20px;padding:32px 24px;box-shadow:0 24px 70px rgba(0,0,0,.32);animation:warning-card-in .35s ease-out}
+        .unread-warning-icon{display:block;font-size:58px;line-height:1.2;margin-bottom:14px;animation:warning-blink .8s steps(2,start) infinite}
+        .unread-warning-message{font-size:1.25rem;line-height:2;font-weight:800;color:#172554}
+        .unread-warning-count{display:inline-block}.unread-warning-count.has-unread{animation:warning-blink .8s steps(2,start) infinite}
+        .unread-warning-close{margin-top:18px;background:#1e3a8a;color:white;border:0;border-radius:8px;padding:10px 28px;font-weight:700;cursor:pointer}
+        @keyframes warning-blink{to{visibility:hidden}}
+        @keyframes warning-card-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    
+        /* لایهٔ ظاهری حرفه‌ای؛ منطق و انیمیشن‌های هشدار موجود حفظ شده‌اند. */
+        :root {
+            --primary: #1e3a8a;
+            --primary-hover: #172554;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #cbd5e1;
+            --text: #0f172a;
+            --muted-bg: #e9eff6;
+            --success: #15803d;
+            --danger: #b91c1c;
+            --surface-shadow: 0 10px 28px rgba(15, 23, 42, .07), 0 2px 6px rgba(15, 23, 42, .04);
+        }
+        body { font-family: Vazirmatn, Tahoma, system-ui, sans-serif; background: radial-gradient(ellipse at 50% -15%, #e0eaff 0, var(--bg) 48%); padding: 20px; }
+        .header-card { position: relative; overflow: hidden; background: linear-gradient(115deg,#fff 0%,#f8faff 72%,#edf3ff 100%); border-radius: 18px; padding: 20px 26px; box-shadow: var(--surface-shadow); border-color: #d7e0ec; }
+        .header-card:before { content:""; position:absolute; inset:0 0 0 auto; width:5px; background:linear-gradient(180deg,#3b82f6,var(--primary)); }
+        .header-brand, .user-panel { position:relative; z-index:1; }
+        .header-brand img { filter: drop-shadow(0 3px 5px rgba(30,58,138,.12)); }
+        .header-title h1 { font-size:1.35rem; letter-spacing:-.25px; }
+        .header-title p { line-height:1.8; }
+        .badge { background:#e8efff; color:#1e3a8a; border:1px solid #d5e2ff; box-shadow:0 2px 5px rgba(30,58,138,.05); }
+        .btn { border-radius:9px; box-shadow:0 2px 4px rgba(15,23,42,.08); transition:transform .18s ease, box-shadow .18s ease, background-color .18s ease, filter .18s ease; }
+        .btn:hover { transform:translateY(-1px); box-shadow:0 5px 12px rgba(15,23,42,.14); filter:brightness(1.03); }
+        .btn:active { transform:translateY(0); }
+        .btn-primary { background:linear-gradient(135deg,#1e3a8a,#2563eb); }
+        .btn-success { background:linear-gradient(135deg,#15803d,#16a34a); }
+        .btn-danger { background:linear-gradient(135deg,#b91c1c,#dc2626); }
+        .form-control, .shamsi-group select { border-color:#cbd5e1; border-radius:9px; transition:border-color .18s ease, box-shadow .18s ease; }
+        .form-control:focus, .shamsi-group select:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.14); }
+        .status-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:-5px 0 18px; }
+        .summary-card { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:78px; padding:14px 18px; background:var(--card); border:1px solid #dbe3ed; border-radius:14px; box-shadow:0 5px 16px rgba(15,23,42,.045); }
+        .summary-label { color:#64748b; font-size:.82rem; font-weight:700; }
+        .summary-value { color:var(--primary); font-size:1.4rem; font-weight:800; direction:ltr; }
+        .summary-card.unread-summary .summary-value { color:#b91c1c; }
+        .summary-mark { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:11px; color:#1e40af; background:#eff6ff; font-size:1rem; }
+        .unread-summary .summary-mark { color:#b91c1c; background:#fff1f2; }
+        .table-container { border-radius:16px; box-shadow:var(--surface-shadow); border-color:#d7e0ec; scrollbar-width:thin; scrollbar-color:#94a3b8 #f1f5f9; }
+        .table-container::-webkit-scrollbar { height:10px; }
+        .table-container::-webkit-scrollbar-thumb { background:#94a3b8; border-radius:9px; border:2px solid #f1f5f9; }
+        table { font-size:.87rem; }
+        th { background:linear-gradient(180deg,#f8fafc,#eaf0f7); color:#26364b; padding:14px 15px; border-bottom:2px solid #cbd5e1; }
+        td { padding:12px 14px; border-bottom:1px solid #e7edf4; line-height:1.75; transition:background-color .16s ease; }
+        tbody tr:nth-child(even) td { background-color:#fbfdff; }
+        tbody tr:hover td { background-color:#f0f6ff; }
+        .cell-readonly { background-color:#edf2f7 !important; }
+        .modal, #unread-warning-modal { backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+        .modal { background:rgba(15,23,42,.58); }
+        .modal-content, .login-box { border:1px solid rgba(203,213,225,.85); box-shadow:0 24px 64px rgba(15,23,42,.22); border-radius:18px; }
+        .modal-content { padding:26px; }
+        .login-box { padding:34px; }
+        .login-box h2 { letter-spacing:-.2px; }
+        .progress-ring .meter { stroke:#2563eb; }
+        .file-link { border-radius:7px; }
+        @media(max-width:760px) {
+            body { padding:12px; }
+            .header-card { padding:16px; }
+            .status-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-bottom:14px; }
+            .summary-card { min-height:68px; padding:11px 13px; }
+            .summary-label { font-size:.76rem; }
+            .summary-value { font-size:1.22rem; }
+            .table-container { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+            table { min-width:1120px; }
+        }
+        @media(max-width:420px) {
+            .header-brand { gap:10px; }
+            .header-brand img { height:42px; max-width:90px; }
+            .header-title h1 { font-size:1.04rem; }
+            .header-title p { font-size:.73rem; }
+            .user-panel { width:100%; justify-content:flex-start; flex-wrap:wrap; }
+            .summary-card { gap:7px; padding:10px; }
+            .summary-mark { width:30px; height:30px; }
+            .summary-label { font-size:.7rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header-card">
+        <div class="header-brand">
+            <img src="logo.webp" alt="شرکت مهراصل" onerror="this.onerror=null; this.src='images.webp';">
+            <div class="header-title">
+                <h1>پروژه احداث ساختمان اسفندیار</h1>
+                <p>سامانه پیگیری و مدیریت فعالیت‌های اجرایی - شرکت مهراصل</p>
+                <section id="guest-login-log-box" class="guest-login-log-box" style="display:none" aria-live="polite">
+                    <strong>آخرین بازدیدهای کاربر مهمان (۳ ورود اخیر)</strong>
+                    <div id="guest-login-log-rows"></div>
+                </section>
+            </div>
+        </div>
+        <div class="user-panel">
+            <span id="current-user-info" class="badge">در حال ورود...</span>
+            <button id="btn-add-task" class="btn btn-success" onclick="openNewTaskModal()">+ فعالیت جدید</button>
+            <button class="btn btn-danger" style="padding: 6px 12px; font-size: 0.8rem;" onclick="logout()">خروج</button>
+        </div>
+    </header>
+
+    <section class="status-summary" aria-label="خلاصه وضعیت فعالیت‌ها">
+        <div class="summary-card"><span class="summary-label">کل فعالیت‌ها</span><span class="summary-mark" aria-hidden="true">▤</span><strong class="summary-value" id="summary-total">۰</strong></div>
+        <div class="summary-card"><span class="summary-label">تکمیل‌شده</span><span class="summary-mark" aria-hidden="true">✓</span><strong class="summary-value" id="summary-completed">۰</strong></div>
+        <div class="summary-card"><span class="summary-label">میانگین پیشرفت</span><span class="summary-mark" aria-hidden="true">◔</span><strong class="summary-value" id="summary-average">۰٪</strong></div>
+        <div class="summary-card unread-summary"><span class="summary-label">خوانده‌نشده</span><span class="summary-mark" aria-hidden="true">!</span><strong class="summary-value" id="summary-unread">۰</strong></div>
+    </section>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 65px; text-align: center;">ردیف</th>
+                    <th>شرح فعالیت</th>
+                    <th style="width: 130px;">پیگیری‌کننده</th>
+                    <th style="width: 110px;">تاریخ ثبت</th>
+                    <th style="width: 110px;">مهلت انجام</th>
+                    <th style="width: 95px;">تاریخ انجام</th>
+                    <th style="width: 350px;">اقدامات و درصد</th>
+                    <th style="width: 420px;">توضیحات و فایل‌ها</th>
+                    <th id="actions-header" style="width: 70px; text-align: center; display: none;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody id="tasks-body">
+                <tr>
+                    <td colspan="9" style="text-align: center; padding: 24px; color: #64748b;">در حال دریافت اطلاعات...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- دیالوگ ورود -->
+    <div id="login-modal">
+        <div class="login-box">
+            <h2>ورود به سامانه اسفندیار</h2>
+            <p style="font-size: 0.78rem; color: #dc2626; margin-bottom: 12px;">توجه: ورود تمام کاربران (مدیر پروژه و کاربران عادی) فقط با رمز عبور امکان‌پذیر است.</p>
+            <div style="background-color: #fef9c3; border: 1px solid #facc15; border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; color: #1d4ed8; font-size: 13px; line-height: 1.9; direction: rtl; text-align: center;">
+    💡 این صفحه برای مشاهده در کامپیوتر طراحی شده است. برای استفاده در گوشی موبایل، از منوی تنظیمات مرورگر گزینه Desktop View (نمایش دسکتاپ) را انتخاب کنید.
+</div>
+            <div class="form-group">
+                <label>انتخاب کاربر:</label>
+                <select id="login-user-select" class="form-control" onchange="togglePasswordField()" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('login-password').focus();}">
+                    <option value="" disabled selected>-- لطفاً انتخاب کنید --</option>
+                    <option value="user1">مهندس هاشمی (رئیس کارگاه)</option>
+                    <option value="user2">کاربر دو (مهندس اجرا)</option>
+                    <option value="user3">کاربر سه (دفتر فنی)</option>
+                    <option value="user4">مهندس نورانی (مشاور اجرا)</option>
+                    <option value="mahbod">مهندس مهبد (مدیر پروژه)</option>
+                    <option value="guest">مهمان (فقط خواندنی)</option>
+                </select>
+            </div>
+            <div class="form-group" id="password-group" style="display: none;">
+                <label id="password-label">رمز عبور:</label>
+                <input type="password" id="login-password" class="form-control" placeholder="رمز عبور..." autocomplete="current-password"
+                       onkeydown="if(event.key==='Enter'){event.preventDefault();submitLogin();}">
+                <p id="password-hint" style="font-size: 0.72rem; color: #94a3b8; margin-top: 6px; display: none;">رمز عبور اختصاصی این کاربر را وارد کنید.</p>
+            </div>
+            <p id="login-error" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 12px; display: none;"></p>
+            <button type="button" class="btn btn-primary" onclick="submitLogin()">ورود</button>
+        </div>
+    </div>
+
+    <!-- فرم ثبت تسک جدید -->
+    <div id="task-modal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 16px; color: var(--primary);">ثبت فعالیت جدید</h3>
+            <form id="task-form" onsubmit="handleSaveTask(event)">
+                <div class="form-group">
+                    <label>شرح فعالیت:</label>
+                    <textarea id="task-desc" class="form-control" rows="2" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>پیگیری‌کننده:</label>
+                    <select id="task-assignee" class="form-control" required>
+                        <option value="mahbod">مهبد / مدیر پروژه</option>
+                        <option value="user1">مهندس هاشمی (رئیس کارگاه)</option>
+                        <option value="user2">کاربر دو (مهندس اجرا)</option>
+                        <option value="user3">کاربر سه (دفتر فنی)</option>
+                        <option value="user4">مهندس نورانی (مشاور اجرا)</option>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>تاریخ ثبت:</label>
+                        <div class="shamsi-group">
+                            <select id="reg-y"></select>
+                            <select id="reg-m"></select>
+                            <select id="reg-d"></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>مهلت انجام:</label>
+                        <div class="shamsi-group">
+                            <select id="due-y"></select>
+                            <select id="due-m"></select>
+                            <select id="due-d"></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>توضیحات:</label>
+                    <textarea id="task-details" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>پیوست فایل‌ها:</label>
+                    <input type="file" id="task-files" class="form-control" multiple onchange="autoUploadNewTask(this)">
+                    <div id="new-task-upload-status" class="upload-status" hidden></div>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;">
+                    <button type="button" class="btn" style="background: #cbd5e1;" onclick="closeModal()">انصراف</button>
+                    <button type="submit" id="btn-save" class="btn btn-primary" style="width: auto;">ذخیره فعالیت</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <div id="unread-warning-modal" role="dialog" aria-modal="true" aria-labelledby="unread-warning-text">
+        <div class="unread-warning-card">
+            <span class="unread-warning-icon" aria-hidden="true">⚠️</span>
+            <div id="unread-warning-text" class="unread-warning-message"></div>
+            <div style="background-color: #fef9c3; border: 1px solid #facc15; border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; color: #1d4ed8; font-size: 13px; line-height: 1.9; direction: rtl; text-align: center;">
+    💡 این صفحه برای مشاهده در کامپیوتر طراحی شده است. برای استفاده در گوشی موبایل، از منوی تنظیمات مرورگر گزینه Desktop View (نمایش دسکتاپ) را انتخاب کنید.
+</div>
+            <button type="button" class="unread-warning-close" onclick="closeUnreadPopup()">متوجه شدم</button>
+        </div>
+    </div>
+    <script>
+        const SUPABASE_URL = "https://bdieqelvtlcwlgjgylmb.supabase.co";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJkaWVxZWx2dGxjd2xnamd5bG1iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwMzM4NzMsImV4cCI6MjEwOTYwOTg3M30.xtOnd9g7uBYSVvbRpYqXzp9zY0sgyKqLan_pceNTfpE";
+
+        let db = null;
+        try {
+            db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        } catch(e) {
+            console.error("خطا در ایجاد اتصال Supabase:", e);
+        }
+
+        const USERS = {
+            'mahbod': { name: 'مهندس مهبد', title: 'مدیر پروژه', role: 'admin' },
+            'user1': { name: 'مهندس هاشمی', title: 'رئیس کارگاه', role: 'user' },
+            'user2': { name: 'کاربر دو', title: 'مهندس اجرا', role: 'user' },
+            'user3': { name: 'کاربر سه', title: 'دفتر فنی', role: 'user' },
+            'user4': { name: 'مهندس نورانی', title: 'مشاور اجرا', role: 'user' },
+            'guest': { name: 'مهمان', title: 'فقط خواندنی', role: 'guest' }
+        };
+
+        // ===== رمز عبور کاربران عادی (فقط هش SHA-256 ذخیره می‌شود، نه متن خام) =====
+        // الگوی هش:  sha256( username + ":" + password )   ← salt همان نام کاربری است (per-user)
+        // ساخت هش جدید برای یک رمز (نمونه در کنسول مرورگر):
+        //   crypto.subtle.digest('SHA-256', new TextEncoder().encode('user1:newpass'))
+        //     .then(b => console.log([...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('')));
+        // یا با Node:  node -e "console.log(require('crypto').createHash('sha256').update('user1:newpass').digest('hex'))"
+        // رشته ۶۴ کاراکتری خروجی را جای مقدار همان کاربر قرار دهید. مسیر رمز مدیر (mahbod) دست‌نخورده است.
+        const USER_PASSWORD_HASHES = {
+            'user1': '787bd285f474cceb70a58d2c92e562e1257db19364173dc703754b4e8717fce6',
+            'user2': '10a94c271a07adcac7de65e978a39716420c46a17b72f86d5db86e41aaca1423',
+            'user3': 'afd4fef3c497cc1dc8dfec68aeddc9832f09a6f6a7f3ae1ba2e245825cb15d13',
+            'user4': 'a82e26939a106eaad9764fa854033a6e5348348caf55c7deb203c22d553471e4'
+        };
+
+        async function sha256Hex(text) {
+            if (!(window.crypto && window.crypto.subtle)) throw new Error('WebCrypto در دسترس نیست؛ صفحه باید روی HTTPS یا localhost باز شود.');
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function verifyUserPassword(key, password) {
+            const expected = USER_PASSWORD_HASHES[key];
+            if (!expected || !password) return false;
+            const actual = await sha256Hex(key + ':' + password);
+            return actual === expected;
+        }
+
+        function resetLoginForm() {
+            const sel = document.getElementById('login-user-select');
+            const pass = document.getElementById('login-password');
+            const err = document.getElementById('login-error');
+            const group = document.getElementById('password-group');
+            const hint = document.getElementById('password-hint');
+            if (pass) pass.value = '';
+            if (err) { err.innerText = ''; err.style.display = 'none'; }
+            if (sel) sel.value = '';
+            if (group) group.style.display = 'none';
+            if (hint) hint.style.display = 'none';
+        }
+
+        const MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+        let currentUser = null;
+        let tasks = [];
+
+        function toJalali(gy, gm, gd) {
+            const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+            let gy2 = (gm > 2) ? (gy + 1) : gy;
+            let days = 355666 + (365 * gy) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd + g_d_m[gm - 1];
+            let jy = -1595 + (33 * Math.floor(days / 12053));
+            days %= 12053;
+            jy += 4 * Math.floor(days / 1461);
+            days %= 1461;
+            if (days > 365) { jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+            let jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+            let jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
+            return { y: jy, m: String(jm).padStart(2, '0'), d: String(jd).padStart(2, '0') };
+        }
+        function jalaliOrdinal(y,m,d){
+            y=Number(y);m=Number(m);d=Number(d);
+            const jy=y-979; let days=365*jy+Math.floor(jy/33)*8+Math.floor(((jy%33)+3)/4);
+            for(let i=1;i<m;i++) days += i<=6?31:30;
+            return days+d;
+        }
+        function getCompletionStatus(t){
+            if(Number(t.progress)>=100)return toFaDigits(t.completion_date||'-');
+            const now=new Date(),j=toJalali(now.getFullYear(),now.getMonth()+1,now.getDate());
+            const today=`${j.y}/${j.m}/${j.d}`, due=String(t.due_date||'').replace(/[^0-9/]/g,'');
+            const parts=due.split('/'); let sub='';
+            if(parts.length===3&&parts.every(v=>/^\d+$/.test(v))){
+                const diff=jalaliOrdinal(+parts[0],+parts[1],+parts[2])-jalaliOrdinal(j.y,j.m,j.d);
+                sub=diff>0?`${toFaDigits(diff)} روز مانده`:diff<0?`${toFaDigits(-diff)} روز تأخیر`:'امروز مهلت است';
+            }
+            const deadlineStyle=sub.includes('روز تأخیر')?'color: #ef4444; font-weight: 600;':sub.includes('روز مانده')?'color: #10b981; font-weight: 600;':'color: #f59e0b; font-weight: 600;';
+            return `${toFaDigits(today)}${sub?`<br><small style="${deadlineStyle}">${sub}</small>`:''}`;
+        }
+
+        function initShamsiSelect(prefix, def) {
+            const yEl = document.getElementById(`${prefix}-y`);
+            const mEl = document.getElementById(`${prefix}-m`);
+            const dEl = document.getElementById(`${prefix}-d`);
+            if(!yEl) return;
+            yEl.innerHTML = [1403, 1404, 1405, 1406, 1407].map(y => `<option value="${y}">${y}</option>`).join('');
+            mEl.innerHTML = MONTHS.map((m, i) => `<option value="${String(i+1).padStart(2,'0')}">${m}</option>`).join('');
+            dEl.innerHTML = Array.from({length:31}, (_, i) => `<option value="${String(i+1).padStart(2,'0')}">${i+1}</option>`).join('');
+            if (def) {
+                yEl.value = def.y;
+                mEl.value = def.m;
+                dEl.value = def.d;
+            }
+        }
+
+        function togglePasswordField() {
+            const sel = document.getElementById('login-user-select');
+            const val = sel ? sel.value : '';
+            const pass = document.getElementById('login-password');
+            const group = document.getElementById('password-group');
+            const label = document.getElementById('password-label');
+            const hint = document.getElementById('password-hint');
+            const err = document.getElementById('login-error');
+            const show = !!val && val !== 'guest'; // مهمان بدون رمز وارد می‌شود
+            if (group) group.style.display = show ? 'block' : 'none';
+            if (label) label.innerText = (val === 'mahbod') ? 'رمز عبور مدیر:' : 'رمز عبور کاربر:';
+            if (hint) hint.style.display = (show && val !== 'mahbod') ? 'block' : 'none';
+            if (err) { err.innerText = ''; err.style.display = 'none'; }
+            if (pass) {
+                pass.value = '';
+                if (show) { try { pass.focus(); } catch (_) {} }
+            }
+        }
+
+        async function submitLogin() {
+            const val = document.getElementById('login-user-select').value;
+            const pass = document.getElementById('login-password').value;
+            const err = document.getElementById('login-error');
+            const fail = (msg) => { err.innerText = msg; err.style.display = 'block'; };
+
+            if (!val) {
+                fail('لطفاً کاربر را انتخاب کنید.');
+                return;
+            }
+            if (val === 'guest') { /* ورود مهمان بدون رمز */ } else if (!pass) {   // کاربران دیگر رمز لازم دارند
+                fail('لطفاً رمز عبور را وارد کنید.');
+                return;
+            }
+
+            if (val === 'guest') {
+                // دسترسی فقط خواندنی
+            } else if (val === 'mahbod') {
+                // مسیر مدیر: بدون هیچ تغییری نسبت به نسخه قبلی
+                if (pass !== '@Aida1387@') {
+                    fail('رمز عبور مدیر صحیح نیست.');
+                    return;
+                }
+            } else {
+                if (!USERS[val]) {
+                    fail('کاربر نامعتبر است.');
+                    return;
+                }
+                let ok = false;
+                try {
+                    ok = await verifyUserPassword(val, pass);
+                } catch (e) {
+                    fail('خطا در بررسی رمز عبور: ' + (e && e.message ? e.message : e));
+                    return;
+                }
+                if (!ok) {
+                    fail('رمز عبور صحیح نیست.');
+                    return;
+                }
+            }
+
+            resetLoginForm();   // پاک‌سازی رمز ورودی پس از ورود موفق
+            currentUser = { key: val, ...USERS[val] };
+            localStorage.setItem('esfandiar_user', JSON.stringify(currentUser));
+            document.getElementById('login-modal').style.display = 'none';
+            setupInterface();
+            loginAlertShown = false;
+            fetchTasks({showUnreadPopup:true});startTaskSync();
+            if(currentUser.role==='guest')recordGuestLogin();
+        }
+
+        function logout() {
+            if(pollTimer){clearInterval(pollTimer);pollTimer=null;}if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null;}
+            localStorage.removeItem('esfandiar_user');
+            resetLoginForm();
+            location.reload();
+        }
+
+        // لاگ مهمان در Supabase ذخیره می‌شود؛ در UI فقط سه رکورد جدید نمایش داده می‌شوند.
+        function formatJalaliExact(date){const j=toJalali(date.getFullYear(),date.getMonth()+1,date.getDate());return `${toFaDigits(j.y)}/${toFaDigits(String(j.m).padStart(2,'0'))}/${toFaDigits(String(j.d).padStart(2,'0'))} - ${toFaDigits(String(date.getHours()).padStart(2,'0'))}:${toFaDigits(String(date.getMinutes()).padStart(2,'0'))}:${toFaDigits(String(date.getSeconds()).padStart(2,'0'))}`}
+        function guestDeviceLabel(ua){ua=String(ua||'').toLowerCase();if(/iphone|ipad|ipod/.test(ua))return 'آیفون / آیپد';if(/android/.test(ua))return 'موبایل اندروید';let os=/windows/.test(ua)?'ویندوز':(/macintosh|mac os/.test(ua)?'مک':(/linux/.test(ua)?'لینوکس':'دستگاه ناشناس'));let browser=/edg\//.test(ua)?'اج':(/chrome\//.test(ua)?'کروم':(/firefox\//.test(ua)?'فایرفاکس':(/safari\//.test(ua)?'سافاری':'مرورگر')));return `${os} - ${browser}`}
+        function renderGuestLoginLogs(logs=[]){const box=document.getElementById('guest-login-log-box'),rows=document.getElementById('guest-login-log-rows');if(!box||!rows||!currentUser||currentUser.role!=='admin')return;box.style.display='block';const last=logs.slice(0,3);rows.innerHTML=[0,1,2].map(i=>{const l=last[i];return `<div class="guest-login-log-row"><b>سطر ${toFaDigits(i+1)}:</b> ${l?`${escapeHtml(l.date||'')} | IP: ${escapeHtml(l.ip||'نامشخص')} | دستگاه: ${escapeHtml(l.device||'نامشخص')}`:'بدون سابقه'}</div>`}).join('')}
+        async function getGuestIp(){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2800);try{const r=await fetch('https://api64.ipify.org?format=json',{signal:controller.signal,cache:'no-store'});if(!r.ok)throw new Error('IP unavailable');const d=await r.json();return String(d.ip||'نامشخص')}catch(_){return 'نامشخص'}finally{clearTimeout(timer)}}
+        async function syncGuestLogsFromSupabase(){try{if(!db){renderGuestLoginLogs([]);return}const {data,error}=await db.from('guest_logs').select('*').order('created_at',{ascending:false}).limit(3);if(error)throw error;const logs=(Array.isArray(data)?data:[]).map(x=>{const created=x.created_at?new Date(x.created_at):null;return {date:created&&!Number.isNaN(created.getTime())?formatJalaliExact(created):'',ip:x.ip_address||'نامشخص',device:x.device_info||'نامشخص'}});renderGuestLoginLogs(logs)}catch(e){console.info('دریافت لاگ مهمان از Supabase ممکن نشد؛ احتمالاً جدول هنوز ساخته نشده است.',e);renderGuestLoginLogs([])}}
+        async function recordGuestLogin(){if(!currentUser||currentUser.role!=='guest')return;try{if(!db){console.info('Supabase در دسترس نیست؛ لاگ مهمان ثبت نشد.');return}const entry={ip_address:await getGuestIp(),device_info:guestDeviceLabel(navigator.userAgent),username:'guest'};const {error}=await db.from('guest_logs').insert(entry);if(error)throw error}catch(e){console.info('ثبت لاگ مهمان در Supabase ممکن نشد؛ احتمالاً جدول هنوز ساخته نشده است.',e)}}
+
+        function setupInterface() {
+            document.getElementById('current-user-info').innerText = `${currentUser.name} (${currentUser.title})`;
+            const isAdmin = currentUser.role === 'admin';
+            document.body.classList.toggle('guest-view',currentUser.role==='guest');
+            document.getElementById('btn-add-task').style.display = currentUser.role === 'guest' ? 'none' : 'inline-block';
+            document.getElementById('actions-header').style.display = isAdmin ? 'table-cell' : 'none';
+            const logBox=document.getElementById('guest-login-log-box');
+            if(logBox)logBox.style.display=isAdmin?'block':'none';
+            if(isAdmin){syncGuestLogsFromSupabase();}
+        }
+
+        let realtimeChannel=null,pollTimer=null,refreshPending=false,refreshDebounce=null;
+        function hasActiveWork(){
+            const modal=document.getElementById('task-modal');if(modal&&modal.style.display==='flex')return true;
+            if(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))return true;
+            return [...document.querySelectorAll('.upload-status')].some(x=>!x.hidden&&x.classList.contains('progress'))||[...document.querySelectorAll('input[type=file]')].some(x=>x.disabled);
+        }
+        function queueSafeRefresh(){clearTimeout(refreshDebounce);refreshDebounce=setTimeout(()=>{if(!refreshPending)return;if(hasActiveWork())return;refreshPending=false;fetchTasks({background:true});},900);}
+        function startTaskSync(){
+            if(!db||!currentUser)return;
+            if(!pollTimer)pollTimer=setInterval(()=>fetchTasks({background:true}),5000);
+            if(!realtimeChannel){realtimeChannel=db.channel('public-tasks-sync').on('postgres_changes',{event:'*',schema:'public',table:'tasks'},()=>{refreshPending=true;queueSafeRefresh()}).subscribe();}
+        }
+        async function fetchTasks(options={}) {
+            if (!db) {
+                document.getElementById('tasks-body').innerHTML = '<tr><td colspan="9" style="text-align:center;color:red;">خطا در ارتباط با پایگاه داده</td></tr>';
+                if(options.showUnreadPopup) showUnreadPopup('امکان دریافت شمارش پیام‌ها از سرور وجود ندارد.');
+                return;
+            }
+            const { data, error } = await db.from('tasks').select('*').order('order_index', { ascending: true });
+            if (error) {
+                document.getElementById('tasks-body').innerHTML = `<tr><td colspan="9" style="text-align:center;color:red;">خطای پایگاه‌داده: ${error.message}</td></tr>`;
+                if(options.showUnreadPopup) showUnreadPopup('دریافت شمارش پیام‌ها از سرور ناموفق بود.');
+                return;
+            }
+            tasks = Array.isArray(data) ? data : [];
+            if(options.background&&hasActiveWork()){refreshPending=true;return;}
+            refreshPending=false;renderTable();
+            if(options.showUnreadPopup) showUnreadPopup();
+        }
+
+        const META_KEY='esfandiar_task_meta_v1', SEEN_KEY='esfandiar_seen_v1', FILE_SEEN_KEY='esfandiar_file_seen_v1';
+        let loginAlertShown = false;
+        function showUnreadPopup(errorMessage=''){
+            if(loginAlertShown || !currentUser || currentUser.role==='guest') return;
+            loginAlertShown = true;
+            const unreadTasks=tasks.filter(t=>{const m=getTaskMeta(t);return !!(m.updated_at&&m.updated_by&&m.updated_by!==currentUser.key&&!isTaskSeen(t));}).length;
+            const unreadFiles=tasks.reduce((sum,t)=>sum+(Array.isArray(t.files)?t.files.filter((f,i)=>!isFileRead(t,i,f)).length:0),0);
+            const modal=document.getElementById('unread-warning-modal'), text=document.getElementById('unread-warning-text');
+            if(text)text.innerHTML=`شما <span class="unread-warning-count ${unreadTasks>0?'has-unread':''}">${unreadTasks}</span> پیام دیده‌نشده و <span class="unread-warning-count ${unreadFiles>0?'has-unread':''}">${unreadFiles}</span> فایل بازنشده دارید`;
+            if(modal)modal.classList.add('is-visible');
+            if(errorMessage)console.warn('وضعیت هشدار از داده‌های در دسترس نمایش داده شد:',errorMessage);
+        }
+        function closeUnreadPopup(){const modal=document.getElementById('unread-warning-modal');if(modal)modal.classList.remove('is-visible');}
+        function readStore(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(_){return {}}}
+        function writeStore(key,obj){try{localStorage.setItem(key,JSON.stringify(obj))}catch(e){console.warn('localStorage unavailable',e)}}
+        function getFileSeenKey(taskId,file){
+            // Stable identity order: storage URL, storage path, then filename; never rely on array position.
+            const identity=String(file?.url||file?.path||file?.name||'').trim();
+            return `${String(taskId)}:file:${encodeURIComponent(identity||'unknown')}`;
+        }
+        function normalizeFileSeenMap(value){if(typeof value==='string'){try{value=JSON.parse(value)}catch(_){value={}}}return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}
+        function getServerFileSeen(task){
+            // Dedicated file_seen JSONB is authoritative; never mix receipts from another task.
+            return normalizeFileSeenMap(task&&task.file_seen);
+        }
+        function fileUserIds(user){
+            if(!user)return [];
+            return [...new Set([user.key,user.username,user.id,user.email].filter(v=>v!==null&&v!==undefined&&String(v).trim()!=='').map(v=>String(v).trim().toLowerCase()))];
+        }
+        function isFileRead(task,index,file){
+            if(!currentUser||!task||!file)return false;
+            const ids=fileUserIds(currentUser);
+            const uploaderIds=[file.uploader,file.uploaded_by,file.uploadedBy,file.uploadedby,file.created_by,file.createdBy]
+                .filter(v=>v!==null&&v!==undefined&&String(v).trim()!=='').map(v=>String(v).trim().toLowerCase());
+            if(uploaderIds.some(id=>ids.includes(id)))return true;
+            const stable=getFileSeenKey(task.id,file), remote=getServerFileSeen(task), store=readStore(FILE_SEEN_KEY);
+            const entries=[remote[stable],store[stable],store[`${task.id}:${index}`]];
+            return entries.some(entry=>entry&&typeof entry==='object'&&ids.some(id=>entry[id]));
+        }
+        function saveLocalFileReceipt(taskId,stable,stamp){
+            const store=readStore(FILE_SEEN_KEY);
+            store[stable]=store[stable]&&typeof store[stable]==='object'?store[stable]:{};
+            store[stable][currentUser.key]=stamp;
+            writeStore(FILE_SEEN_KEY,store);
+        }
+        function clearLocalFileReceipt(stable){
+            const store=readStore(FILE_SEEN_KEY);
+            if(store[stable]&&typeof store[stable]==='object'){
+                delete store[stable][currentUser.key];
+                if(!Object.keys(store[stable]).length)delete store[stable];
+                writeStore(FILE_SEEN_KEY,store);
+            }
+        }
+        async function persistFileRead(taskId,file,index,stamp){
+            if(!db||!currentUser)return false;
+            const stable=getFileSeenKey(taskId,file);
+            for(let attempt=0;attempt<4;attempt++){
+                const fetched=await db.from('tasks').select('*').eq('id',taskId).maybeSingle();
+                if(fetched.error)throw fetched.error;
+                if(!fetched.data)throw new Error('وظیفه در پایگاه داده پیدا نشد.');
+                const latest=fetched.data;
+                const fileSeen=normalizeFileSeenMap(latest.file_seen);
+                fileSeen[stable]=fileSeen[stable]&&typeof fileSeen[stable]==='object'?fileSeen[stable]:{};
+                // Only this file/current pseudo-user are changed; all other receipt keys survive.
+                fileSeen[stable][currentUser.key]=stamp;
+                const seen=normalizeSeenMap(latest.seen_by);
+                const meta=getTaskMeta(latest), taskStamp=latest.updated_at||meta.updated_at;
+                if(taskStamp)seen[currentUser.key]=taskStamp;
+                let query=db.from('tasks').update({file_seen:fileSeen,seen_by:seen}).eq('id',taskId);
+                if(latest.updated_at)query=query.eq('updated_at',latest.updated_at);
+                const written=await query.select('*').maybeSingle();
+                if(written.error)throw written.error;
+                if(written.data){
+                    const task=tasks.find(x=>String(x.id)===String(taskId));
+                    if(task){Object.assign(task,written.data);task.file_seen=normalizeFileSeenMap(written.data.file_seen);task.seen_by=normalizeSeenMap(written.data.seen_by);}
+                    return true;
+                }
+                // No matching row means updated_at CAS lost a race; reread and merge on next pass.
+            }
+            throw new Error('ذخیره رسید فایل پس از چند تلاش ناموفق بود (تعارض به‌روزرسانی).');
+        }
+        function refreshUnreadPopupCounts(){
+            const modal=document.getElementById('unread-warning-modal');
+            if(!modal||!modal.classList.contains('is-visible')||!currentUser)return;
+            const unreadTasks=tasks.filter(t=>{const m=getTaskMeta(t);return !!(m.updated_at&&m.updated_by&&m.updated_by!==currentUser.key&&!isTaskSeen(t));}).length;
+            const unreadFiles=tasks.reduce((sum,t)=>sum+(Array.isArray(t.files)?t.files.filter((f,i)=>!isFileRead(t,i,f)).length:0),0);
+            const text=document.getElementById('unread-warning-text');
+            if(text)text.innerHTML=`شما <span class="unread-warning-count ${unreadTasks>0?'has-unread':''}">${unreadTasks}</span> پیام دیده‌نشده و <span class="unread-warning-count ${unreadFiles>0?'has-unread':''}">${unreadFiles}</span> فایل بازنشده دارید`;
+        }
+        
+        function getTaskMeta(t){const local=readStore(META_KEY)[String(t.id)]||{};return {updated_at:t.updated_at||local.updated_at||'',updated_by:t.updated_by||local.updated_by||''}}
+        function normalizeSeenMap(value){if(typeof value==='string'){try{value=JSON.parse(value)}catch(_){value={}}}return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}
+        function getSeenMap(t){const merged={...normalizeSeenMap(t.seen_by)},local=readStore(SEEN_KEY)[String(t.id)]||{};for(const [key,stamp] of Object.entries(local))if(!merged[key]||Date.parse(stamp)>=Date.parse(merged[key]))merged[key]=stamp;return merged}
+        function sameInstant(a,b){const x=Date.parse(a),y=Date.parse(b);return Number.isFinite(x)&&Number.isFinite(y)&&x===y}
+        function isTaskSeen(t){const meta=getTaskMeta(t),stamp=getSeenMap(t)[currentUser.key];return !!(meta.updated_at&&stamp&&sameInstant(stamp,meta.updated_at))}
+        function getSeenSummary(t){const meta=getTaskMeta(t),seen=getSeenMap(t);const key=Object.keys(seen).find(k=>k!==meta.updated_by&&sameInstant(seen[k],meta.updated_at));return key?(USERS[key]?.name||key):''}
+        // --- ثبت و نمایش تاریخ/ساعت دقیق «مشاهده شد / تایید مشاهده» ---
+        // زمان کلیک هر کاربر در همان ستون seen_by (JSONB) با کلید '@at:<user>' ذخیره می‌شود
+        // تا بدون تغییر اسکیمای پایگاه‌داده، طرف مقابل هم آن را ببیند.
+        const SEEN_AT_KEY='esfandiar_seen_at_v1', SEEN_AT_PREFIX='@at:';
+        function saveLocalSeenAt(taskId,userKey,stamp){
+            try{const all=readStore(SEEN_AT_KEY),k=String(taskId);all[k]=(all[k]&&typeof all[k]==='object')?all[k]:{};all[k][userKey]=stamp;writeStore(SEEN_AT_KEY,all);}catch(_){ }
+        }
+        function localSeenAt(taskId,userKey){const all=readStore(SEEN_AT_KEY);const map=all[String(taskId)];return map&&typeof map==='object'?map[userKey]:undefined;}
+        function validStamp(v){return typeof v==='string'&&Number.isFinite(Date.parse(v));}
+        function getViewTime(t,userKey){
+            if(!t||!userKey)return '';
+            const remote=normalizeSeenMap(t.seen_by)[SEEN_AT_PREFIX+userKey];
+            const local=localSeenAt(t.id,userKey);
+            const a=validStamp(remote)?remote:'',b=validStamp(local)?local:'';
+            if(a&&b)return Date.parse(a)>=Date.parse(b)?a:b;
+            return a||b;
+        }
+        function toFaDigits(v){return String(v??'').replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])}
+        function convertTextNodeDigits(node){
+            if(!node || node.nodeType!==Node.TEXT_NODE || !/[0-9]/.test(node.nodeValue||'')) return;
+            const parent=node.parentElement;
+            if(parent && (parent.closest('input, textarea, select, script, style, [contenteditable="true"]'))) return;
+            node.nodeValue=toFaDigits(node.nodeValue);
+        }
+        function convertDigitsInSubtree(root){
+            if(root.nodeType===Node.TEXT_NODE){convertTextNodeDigits(root);return;}
+            if(root.nodeType!==Node.ELEMENT_NODE && root.nodeType!==Node.DOCUMENT_NODE) return;
+            const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+            let n; while((n=walker.nextNode())) convertTextNodeDigits(n);
+        }
+        const digitObserver=new MutationObserver(records=>{
+            for(const record of records){
+                if(record.type==='characterData') convertTextNodeDigits(record.target);
+                else for(const node of record.addedNodes) convertDigitsInSubtree(node);
+            }
+        });
+        digitObserver.observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+        document.addEventListener('DOMContentLoaded',()=>convertDigitsInSubtree(document.body),{once:true});
+        function formatViewTime(iso){
+            if(!iso||!Number.isFinite(Date.parse(iso)))return '';
+            const d=new Date(iso),j=toJalali(d.getFullYear(),d.getMonth()+1,d.getDate());
+            return `${toFaDigits(j.y)}/${toFaDigits(j.m)}/${toFaDigits(j.d)} - ${toFaDigits(String(d.getHours()).padStart(2,'0'))}:${toFaDigits(String(d.getMinutes()).padStart(2,'0'))}`;
+        }
+        function getCounterpartView(t){
+            if(!currentUser)return null;
+            const seen=normalizeSeenMap(t&&t.seen_by);
+            const keys=Object.keys(seen).filter(k=>k.indexOf(SEEN_AT_PREFIX)!==0&&k!==currentUser.key);
+            let best=null;
+            for(const key of keys){
+                const cand={key,name:(USERS[key]&&USERS[key].name)||key,at:getViewTime(t,key)};
+                if(!best){best=cand;continue;}
+                const bp=Date.parse(best.at),cp=Date.parse(cand.at);
+                if(Number.isFinite(cp)&&(!Number.isFinite(bp)||cp>=bp))best=cand;
+            }
+            return best;
+        }
+        function buildReceiptParts(t){
+            const meta=getTaskMeta(t);
+            const seenCurrent=isTaskSeen(t);
+            const unread=!!(meta.updated_at&&meta.updated_by&&meta.updated_by!==currentUser.key&&!seenCurrent);
+            const isAuthor=!!(meta.updated_at&&meta.updated_by===currentUser.key);
+            const other=getCounterpartView(t);
+            const otherTime=other?formatViewTime(other.at):'';
+            const myRaw=getViewTime(t,currentUser.key)||(seenCurrent?getSeenMap(t)[currentUser.key]:'');
+            const myTime=formatViewTime(myRaw);
+            let badge,klass;
+            if(unread){badge='⏳ پیام جدید / دیده نشده';klass='unresolved';}
+            else if(isAuthor){
+                if(other&&otherTime){badge=`✅ دیده‌شده توسط ${other.name} — ${otherTime}`;klass='resolved';}
+                else if(other){badge=`✅ دیده‌شده توسط ${other.name}`;klass='resolved';}
+                else{badge='⏳ پیام/فایل شما هنوز توسط طرف مقابل دیده نشده';klass='pending';}
+            } else if(meta.updated_at){
+                badge=`✅ دیده‌شده توسط ${(USERS[currentUser.key]&&USERS[currentUser.key].name)||currentUser.key}`;klass='resolved';
+            } else {badge='ℹ️ هنوز تغییری ثبت نشده';klass='neutral';}
+            let timeText='',timeClass='waiting';
+            if(unread){ if(otherTime){timeText=`🕒 مشاهده ${other.name}: ${otherTime}`;timeClass='resolved';} }
+            else if(isAuthor){
+                if(otherTime){timeText=`🕒 ${other.name}: ${otherTime}`;timeClass='resolved';}
+                else if(other){timeText='🕒 هنوز زمان مشاهده ثبت نشده';timeClass='pending';}
+                else{timeText='🕒 هنوز توسط طرف مقابل مشاهده نشده';timeClass='pending';}
+            }
+            else if(myTime){timeText=`🕒 مشاهده شما: ${myTime}`;timeClass='resolved';}
+            else if(otherTime){timeText=`🕒 ${other.name}: ${otherTime}`;timeClass='resolved';}
+            return {
+                badge:`<span class="receipt-badge ${klass}">${escapeHtml(badge)}</span>`,
+                time:timeText?`<span class="seen-time ${timeClass}">${escapeHtml(timeText)}</span>`:''
+            };
+        }
+        function receiptLineHtml(t){
+            const parts=buildReceiptParts(t);
+            return `${parts.badge}${currentUser&&currentUser.role==='guest'?'':`<button type="button" class="btn btn-sm receipt-action" style="background:#e2e8f0;margin-right:4px" onclick="markTaskSeen('${t.id}',event)">مشاهده شد / تایید مشاهده</button>`}${parts.time}`;
+        }
+        function rememberViewTime(t,stamp){
+            if(!t||!currentUser)return;
+            const when=stamp||new Date().toISOString();
+            if(t.seen_by&&typeof t.seen_by==='object')t.seen_by[SEEN_AT_PREFIX+currentUser.key]=when;
+            saveLocalSeenAt(t.id,currentUser.key,when);
+        }
+        function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+        const TRACKED_FIELDS=['actions','progress','details','description'];
+        function getFieldMeta(t){return normalizeSeenMap(t?.field_meta)}
+        function getFieldSeen(t){return normalizeSeenMap(t?.field_seen)}
+        function isFieldUnread(t,field){
+            if(!currentUser||currentUser.role==='guest')return false;
+            const meta=getFieldMeta(t)[field];
+            if(meta&&meta.at){
+                const stamp=getFieldSeen(t)[field]?.[currentUser.key];
+                const seenAt=Date.parse(stamp), changedAt=Date.parse(meta.at);
+                return !(Number.isFinite(seenAt)&&Number.isFinite(changedAt)&&seenAt>=changedAt);
+            }
+            // Without recorded per-field provenance, do not infer a field-level unread state.
+            return false;
+        }
+        async function acknowledgeField(id,field,event){
+            if(event){event.stopPropagation();if(event.type==='click')event.preventDefault();}
+            if(!TRACKED_FIELDS.includes(field)||!currentUser)return;
+            const task=tasks.find(x=>String(x.id)===String(id));if(!task)return;
+            if(!isFieldUnread(task,field))return;
+            if(!db){console.warn('ثبت مشاهده این فیلد در پایگاه داده انجام نشد: اتصال موجود نیست.');return;}
+            for(let attempt=0;attempt<4;attempt++){
+                const fetched=await db.from('tasks').select('*').eq('id',id).maybeSingle();
+                if(fetched.error){console.warn('خواندن وضعیت فیلد ناموفق بود:',fetched.error);return;}
+                if(!fetched.data)return;
+                const latest=fetched.data, fm=normalizeSeenMap(latest.field_meta), fs=normalizeSeenMap(latest.field_seen), info=fm[field];
+                if(!info?.at || info.by===currentUser.key || (fs[field]?.[currentUser.key]&&Date.parse(fs[field][currentUser.key])>=Date.parse(info.at))){Object.assign(task,latest);renderTable();return;}
+                fs[field]={...(fs[field]||{}),[currentUser.key]:new Date().toISOString()};
+                let result=await db.from('tasks').update({field_seen:fs}).eq('id',id);
+                if(latest.updated_at)result=result.eq('updated_at',latest.updated_at);
+                result=await result.select('*').maybeSingle();
+                if(result.error){console.warn('ذخیره تایید فیلد ناموفق بود؛ ستون‌های field_meta/field_seen را با SQL همراه اضافه کنید.',result.error);return;}
+                if(result.data){Object.assign(task,result.data);renderTable();return;}
+            }
+            console.warn('تغییر همزمان در ثبت مشاهده فیلد؛ دوباره تلاش کنید.');
+        }
+        function bindFieldAcknowledge(id,field){
+            // Merely rendering, hovering, or focusing a field must never mark it as read.
+            // Acknowledgement is explicit via the task-level confirmation button.
+        }
+        function isSchemaCompatibilityError(error){const msg=String(error?.message||error||'');return /column|schema cache|does not exist|unknown field|invalid input syntax|cannot cast|type .*json|jsonb|22P02|42703|PGRST204/i.test(msg)||['42703','22P02','42804','PGRST204'].includes(error?.code)}
+        async function persistTaskPatch(id,payload){
+            const candidates=[],add=p=>{const key=JSON.stringify(p);if(!candidates.some(x=>JSON.stringify(x)===key))candidates.push(p)};
+            add(payload);
+            if(Object.prototype.hasOwnProperty.call(payload,'seen_by')){add({...payload,seen_by:JSON.stringify(payload.seen_by)});}
+            if(Object.prototype.hasOwnProperty.call(payload,'seen_status')){const p={...payload};delete p.seen_status;add(p);if(Object.prototype.hasOwnProperty.call(p,'seen_by'))add({...p,seen_by:JSON.stringify(p.seen_by)});}
+            if(Object.prototype.hasOwnProperty.call(payload,'seen_by')){const p={...payload};delete p.seen_by;add(p);if(Object.prototype.hasOwnProperty.call(p,'seen_status')){const q={...p};delete q.seen_status;add(q);}}
+            if(Object.prototype.hasOwnProperty.call(payload,'updated_at')||Object.prototype.hasOwnProperty.call(payload,'updated_by')){const p={...payload};delete p.updated_at;delete p.updated_by;add(p);}
+            // Last-resort compatibility path only; metadata remains in local fallback if the schema lacks all receipt columns.
+            add(Object.fromEntries(Object.entries(payload).filter(([k])=>!['seen_by','seen_status','updated_at','updated_by'].includes(k))));
+            let lastError=null;
+            for(const candidate of candidates){
+                let result=await db.from('tasks').update(candidate).eq('id',id).select('id').maybeSingle();
+                if(!result.error&&result.data){return {result, persisted:candidate};}
+                if(!result.error&&!result.data)result={...result,error:{message:'رکورد به‌روزرسانی نشد (ممکن است مجوز یا شناسه نامعتبر باشد).'}};
+                lastError=result.error;
+                if(!isSchemaCompatibilityError(lastError))break;
+            }
+            return {result:{error:lastError||{message:'ذخیره در پایگاه داده ناموفق بود.'}},persisted:null};
+        }
+        async function markTaskSeen(id,event,options={}){
+            if(event){if(!options.preserveDefault)event.preventDefault();event.stopPropagation()}
+            const t=tasks.find(x=>String(x.id)===String(id));if(!t||!currentUser)return;
+            const meta=getTaskMeta(t);if(!meta.updated_at)return;
+            const clickStamp=new Date().toISOString();
+            rememberViewTime(t,clickStamp);
+            if(!db){
+                saveLocalTaskReceipt(t,meta);console.warn('رسید مشاهده فقط محلی ثبت شد: اتصال پایگاه داده در دسترس نیست.');
+                updateReceiptBadge(t);renderTable();return;
+            }
+            try{
+                // Read the latest row, merge this user's receipt into its JSONB map, then write
+                // it directly. Conditional updated_at avoids replacing a newer task revision.
+                let saved=null,lastError=null;
+                for(let attempt=0;attempt<4;attempt++){
+                    const fetched=await db.from('tasks').select('*').eq('id',id).maybeSingle();
+                    if(fetched.error)throw fetched.error;
+                    if(!fetched.data)throw new Error('وظیفه در پایگاه داده پیدا نشد.');
+                    const latest=fetched.data, stamp=latest.updated_at||getTaskMeta(t).updated_at;
+                    if(!stamp)throw new Error('زمان آخرین تغییر وظیفه در دسترس نیست.');
+                    const seen=normalizeSeenMap(latest.seen_by);
+                    seen[currentUser.key]=stamp;
+                    // زمان دقیق کلیک «مشاهده شد / تایید مشاهده» تا طرف مقابل هم آن را ببیند.
+                    seen[SEEN_AT_PREFIX+currentUser.key]=clickStamp;
+                    const field_meta=normalizeSeenMap(latest.field_meta);
+                    const field_seen=normalizeSeenMap(latest.field_seen);
+                    for(const field of TRACKED_FIELDS){
+                        const info=field_meta[field];
+                        if(info?.at){field_seen[field]={...(field_seen[field]||{}),[currentUser.key]:info.at};}
+                    }
+                    let query=db.from('tasks').update({seen_by:seen,field_seen}).eq('id',id);
+                    if(latest.updated_at)query=query.eq('updated_at',latest.updated_at);
+                    const written=await query.select('*').maybeSingle();
+                    if(written.error)throw written.error;
+                    if(written.data){saved=written.data;break;}
+                    lastError=new Error('وظیفه هم‌زمان تغییر کرد؛ بازخوانی و تلاش مجدد انجام می‌شود.');
+                }
+                if(!saved)throw lastError||new Error('ثبت رسید مشاهده انجام نشد.');
+                Object.assign(t,saved);t.seen_by=normalizeSeenMap(saved.seen_by);
+                rememberViewTime(t,clickStamp);
+                if(saved.updated_at&&saved.updated_by){const all=readStore(META_KEY);all[String(id)]={updated_at:saved.updated_at,updated_by:saved.updated_by};writeStore(META_KEY,all);}
+                // Re-render from the returned server row so every field border clears together.
+                renderTable();
+            }catch(err){
+                saveLocalTaskReceipt(t,meta);rememberViewTime(t,clickStamp);
+                console.warn('ثبت رسید مستقیم در جدول tasks ناموفق بود؛ رسید در این مرورگر به‌صورت محلی نگهداری شد.',err);
+                updateReceiptBadge(t);
+            }
+        }
+        function saveLocalTaskReceipt(t,meta){
+            const all=readStore(SEEN_KEY),key=String(t.id);all[key]=all[key]||{};all[key][currentUser.key]=meta.updated_at;writeStore(SEEN_KEY,all);
+        }
+        function updateReceiptBadge(t){
+            const row=document.getElementById(`row-${t.id}`);if(!row)return;
+            const line=row.querySelector('.receipt-line');if(!line)return;
+            line.innerHTML=receiptLineHtml(t);
+        }
+        async function markFileRead(id,index,event){
+            // preserveDefault keeps the anchor's normal navigation; propagation still matches task receipts.
+            if(event)event.stopPropagation();
+            const task=tasks.find(x=>String(x.id)===String(id)),file=task&&Array.isArray(task.files)?task.files[index]:null;
+            if(!currentUser||!file)return;
+            const stable=getFileSeenKey(id,file), stamp=new Date().toISOString();
+            saveLocalFileReceipt(id,stable,stamp); // optimistic until server confirms; fallback retained only on failure
+            const meta=getTaskMeta(task);
+            try{
+                const saved=await persistFileRead(id,file,index,stamp);
+                if(!saved)throw new Error('سرور رسید را ذخیره نکرد.');
+                clearLocalFileReceipt(stable);
+                const fresh=await db.from('tasks').select('*').order('order_index',{ascending:true});
+                if(fresh.error)throw fresh.error;
+                tasks=Array.isArray(fresh.data)?fresh.data:tasks;
+                renderTable();refreshUnreadPopupCounts();
+            }catch(err){
+                // If the combined write failed, preserve the usual task-seen semantics locally too.
+                if(meta.updated_at)saveLocalTaskReceipt(task,meta);
+                console.error('ذخیره رسید فایل/مشاهده در سرور ناموفق بود؛ رسید در این مرورگر نگه داشته شد.',err);
+                const latest=tasks.find(x=>String(x.id)===String(id))||task;
+                updateReceiptBadge(latest);refreshUnreadPopupCounts();
+            }
+        }
+        async function updateTask(id,patch){
+            if(!db)return {error:{message:'اتصال پایگاه داده برقرار نیست.'}};
+            const now=new Date().toISOString();
+            const safePatch={...patch};delete safePatch.seen_by;delete safePatch.seen_status;
+            const task=tasks.find(x=>String(x.id)===String(id));
+            let field_meta=normalizeSeenMap(task?.field_meta),field_seen=normalizeSeenMap(task?.field_seen);
+            let changed=false;
+            if(task){for(const field of TRACKED_FIELDS){if(Object.prototype.hasOwnProperty.call(safePatch,field)){
+                const oldValue=field==='progress'?(Number(task[field])||0):String(task[field]??'');
+                const newValue=field==='progress'?(Number(safePatch[field])||0):String(safePatch[field]??'');
+                if(oldValue!==newValue){field_meta[field]={...(field_meta[field]||{}),previous:oldValue,by:currentUser.key,at:now};field_seen[field]={...(field_seen[field]||{}),[currentUser.key]:now};changed=true;}
+            }}}
+            const enriched={...safePatch,updated_at:now,updated_by:currentUser.key};
+            if(changed){enriched.field_meta=field_meta;enriched.field_seen=field_seen;}
+            const candidates=[enriched];
+            if(changed){candidates.push({...enriched,field_meta:JSON.stringify(field_meta),field_seen:JSON.stringify(field_seen)});}
+            candidates.push({...safePatch,updated_at:now,updated_by:currentUser.key});candidates.push(safePatch);
+            let result=null,lastError=null;
+            for(const candidate0 of candidates){
+                const candidate={...candidate0};
+                let query=db.from('tasks').update(candidate).eq('id',id);
+                // Conditional revision guard prevents overwriting a newer concurrent edit.
+                if(task?.updated_at)query=query.eq('updated_at',task.updated_at);
+                result=await query.select('*').maybeSingle();
+                if(!result.error&&result.data)break;
+                if(!result.error&&!result.data){result={...result,error:{message:'تسک هم‌زمان تغییر کرد یا به‌روزرسانی نشد.'}};lastError=result.error;break;}
+                lastError=result.error;
+                if(isSchemaCompatibilityError(lastError)&&(Object.hasOwn(candidate,'field_meta')||Object.hasOwn(candidate,'field_seen'))){
+                    const fallback={...candidate};delete fallback.field_meta;delete fallback.field_seen;
+                    let retry=db.from('tasks').update(fallback).eq('id',id);if(task?.updated_at)retry=retry.eq('updated_at',task.updated_at);
+                    result=await retry.select('*').maybeSingle();if(!result.error&&result.data)break;
+                    if(!result.error&&!result.data)result={...result,error:{message:'تسک هم‌زمان تغییر کرد یا به‌روزرسانی نشد.'}};
+                    lastError=result.error;
+                }
+                if(!isSchemaCompatibilityError(lastError))break;
+            }
+            if(result?.error)return result;
+            if(!result?.data)return {error:lastError||{message:'نتیجه ذخیره از سرور دریافت نشد.'}};
+            const saved=result.data;
+            if(task)Object.assign(task,saved);
+            if(saved.updated_at&&saved.updated_by){const all=readStore(META_KEY);all[String(id)]={updated_at:saved.updated_at,updated_by:saved.updated_by};writeStore(META_KEY,all);}
+            return result;
+        }
+
+        function uploadWidget(el,mode='progress',pct=0,msg='در حال آپلود...'){
+            if(!el)return;el.hidden=false;el.className='upload-status'+(mode==='success'?' success':mode==='error'?' error':'');
+            const dash=75.4*(1-Math.max(0,Math.min(100,pct))/100);
+            el.innerHTML=`<span class="upload-ring ${mode==='progress'?'pulse':''}"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12"/><circle class="ring-value" cx="15" cy="15" r="12" style="stroke-dashoffset:${dash}"/></svg><span class="ring-label">${Math.round(pct)}%</span></span><span>${msg}</span>`;
+        }
+        function cleanFileName(name){const base=String(name).normalize('NFKD').replace(/[^a-zA-Z0-9_.-]/g,'_').replace(/_+/g,'_').slice(-100);return base||'file'}
+        function uploadToStorage(file,onProgress){return new Promise((resolve,reject)=>{
+            if(!db){reject(new Error('اتصال پایگاه داده برقرار نیست'));return}
+            const path=`${Date.now()}_${Math.random().toString(36).slice(2,9)}_${cleanFileName(file.name)}`;
+            const xhr=new XMLHttpRequest(), endpoint=`${SUPABASE_URL}/storage/v1/object/task-files/${path}`;
+            xhr.open('POST',endpoint,true);xhr.setRequestHeader('apikey',SUPABASE_KEY);xhr.setRequestHeader('Authorization',`Bearer ${SUPABASE_KEY}`);xhr.setRequestHeader('Content-Type',file.type||'application/octet-stream');xhr.setRequestHeader('x-upsert','false');
+            xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.min(99,e.loaded/e.total*100))};
+            xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300){onProgress(100);const {data}=db.storage.from('task-files').getPublicUrl(path);resolve({name:file.name,url:data.publicUrl,path})}else{let msg=xhr.responseText;try{msg=JSON.parse(msg).message||msg}catch(_){}reject(new Error(`آپلود ناموفق (${xhr.status}): ${msg}`))}};
+            xhr.onerror=()=>reject(new Error('خطای شبکه هنگام آپلود فایل'));xhr.onabort=()=>reject(new Error('آپلود لغو شد'));xhr.send(file);
+        })}
+        async function autoUploadRow(id,input){const t=tasks.find(x=>String(x.id)===String(id));if(!t||!input.files?.length)return;const widget=document.getElementById(`upload-status-${id}`);input.disabled=true;
+            try{for(const file of Array.from(input.files)){uploadWidget(widget,'progress',0,`در حال آپلود ${escapeHtml(file.name)}`);const uploaded=await uploadToStorage(file,p=>uploadWidget(widget,'progress',p,`در حال آپلود ${escapeHtml(file.name)}`));uploaded.uploader=currentUser.key;uploaded.uploaded_by=currentUser.key;uploaded.uploadedBy=currentUser.username||currentUser.key;const files=[...(t.files||[]),uploaded];const {error}=await updateTask(id,{files});if(error)throw error;t.files=files;uploadWidget(widget,'success',100,'آپلود شد ✅');renderTable();}
+            }catch(err){uploadWidget(widget,'error',0,`خطا: ${escapeHtml(err.message||err)}`);console.error(err)}finally{input.disabled=false}}
+        async function ensureNewTaskDraft(){
+            if(newTaskDraftId)return newTaskDraftId;
+            const getVal=id=>document.getElementById(id)?.value||'';
+            const description=getVal('task-desc')||'فعالیت جدید (پیش‌نویس فایل)';
+            const created_date=`${getVal('reg-y')}/${getVal('reg-m')}/${getVal('reg-d')}`;
+            const due_date=`${getVal('due-y')}/${getVal('due-m')}/${getVal('due-d')}`;
+            const record={description,assignee:getVal('task-assignee')||'user1',created_date,due_date,details:getVal('task-details'),files:[],progress:0,actions:'',completion_date:'',order_index:tasks.length+1,updated_at:new Date().toISOString(),updated_by:currentUser.key};
+            let result=await db.from('tasks').insert([record]).select('id').single();
+            if(result.error && /updated_at|updated_by|column/i.test(result.error.message)){delete record.updated_at;delete record.updated_by;result=await db.from('tasks').insert([record]).select('id').single()}
+            if(result.error)throw result.error;newTaskDraftId=result.data.id;return newTaskDraftId;
+        }
+        async function autoUploadNewTask(input){const widget=document.getElementById('new-task-upload-status');if(!input.files?.length)return;input.disabled=true;
+            try{const draftId=await ensureNewTaskDraft();for(const file of Array.from(input.files)){uploadWidget(widget,'progress',0,`در حال آپلود ${escapeHtml(file.name)}`);const uploaded=await uploadToStorage(file,p=>uploadWidget(widget,'progress',p,`در حال آپلود ${escapeHtml(file.name)}`));uploaded.uploader=currentUser.key;uploaded.uploaded_by=currentUser.key;uploaded.uploadedBy=currentUser.username||currentUser.key;newTaskUploaded.push(uploaded);const {error}=await updateTask(draftId,{files:[...newTaskUploaded]});if(error)throw error;uploadWidget(widget,'success',100,'آپلود شد ✅ — فایل در پایگاه داده ثبت شد');}}
+            catch(err){uploadWidget(widget,'error',0,`خطا: ${escapeHtml(err.message||err)}`);console.error(err)}finally{input.disabled=false}}
+
+        function updateStatusSummary() {
+            const list = Array.isArray(tasks) ? tasks : [];
+            const total = list.length;
+            const completed = list.filter(t => Number(t.progress) >= 100).length;
+            const average = total ? Math.round(list.reduce((sum, t) => sum + Math.max(0, Math.min(100, Number(t.progress) || 0)), 0) / total) : 0;
+            const unread = list.filter(t => {
+                const meta = getTaskMeta(t);
+                return !!(meta.updated_at && meta.updated_by && currentUser && meta.updated_by !== currentUser.key && !isTaskSeen(t));
+            }).length;
+            document.getElementById('summary-total').textContent = total.toLocaleString('fa-IR');
+            document.getElementById('summary-completed').textContent = completed.toLocaleString('fa-IR');
+            document.getElementById('summary-average').textContent = average.toLocaleString('fa-IR') + '٪';
+            document.getElementById('summary-unread').textContent = unread.toLocaleString('fa-IR');
+        }
+
+        function adjustActionHeights() {
+            const tbody = document.getElementById('tasks-body');
+            if (!tbody) return;
+            tbody.querySelectorAll('tr').forEach(row => {
+                const rowHeight = row.getBoundingClientRect().height;
+                if (!rowHeight) return;
+                [['.actions-cell', '.action-cell-content'], ['.details-cell', '.details-cell-content']].forEach(([cellSelector, wrapperSelector]) => {
+                    const cell = row.querySelector(cellSelector);
+                    const wrapper = cell && cell.querySelector(wrapperSelector);
+                    if (!cell || !wrapper) return;
+                    wrapper.style.height = `${rowHeight}px`;
+                    wrapper.style.minHeight = `${rowHeight}px`;
+                    const textarea = wrapper.querySelector('textarea.form-control');
+                    if (!textarea) return;
+                    const wrapperStyle = getComputedStyle(wrapper);
+                    const verticalPadding = parseFloat(wrapperStyle.paddingTop) + parseFloat(wrapperStyle.paddingBottom);
+                    const gap = parseFloat(wrapperStyle.rowGap || wrapperStyle.gap) || 0;
+                    let reserved = verticalPadding;
+                    Array.from(wrapper.children).filter(child => child !== textarea).forEach(child => {
+                        const style = getComputedStyle(child);
+                        reserved += child.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0) + gap;
+                    });
+                    const available = Math.max(120, rowHeight - reserved);
+                    textarea.style.height = `${available}px`;
+                    textarea.style.minHeight = '120px';
+                });
+            });
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tasks-body');
+            if (tasks.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:#64748b;">هیچ فعالیتی ثبت نشده است.</td></tr>';
+                updateStatusSummary();
+                adjustActionHeights();
+                return;
+            }
+
+            const isAdmin = currentUser.role === 'admin';
+            tbody.innerHTML = tasks.map((t, idx) => {
+                // همه کاربران عادی امکان ویرایش ستون‌های اجرایی انتهایی را دارند.
+                const canEdit = isAdmin || currentUser.role === 'user';
+                const userObj = USERS[t.assignee];
+                const assigneeDisp = userObj ? `<span style="font-weight:700;font-size:0.82rem;white-space:nowrap;">${userObj.name}</span><span style="font-size:0.75rem;color:#475569;white-space:nowrap;">(${userObj.title})</span>` : `<span style="white-space:nowrap;">${t.assignee}</span>`;
+                const meta = getTaskMeta(t);
+                const unread = !!(meta.updated_at && meta.updated_by && meta.updated_by !== currentUser.key && !isTaskSeen(t));
+                const seenByOther = !!(meta.updated_at && meta.updated_by === currentUser.key && getSeenSummary(t));
+                const compDateParts = (t.completion_date || '1405/01/01').split('/');
+                const completionDisplay = getCompletionStatus(t);
+                const readOnlyGuest = currentUser.role === 'guest';
+
+                return `
+                    <tr id="row-${t.id}" class="${unread ? 'row-unread' : ''}" 
+                        draggable="${isAdmin ? 'true' : 'false'}" 
+                        ondragstart="onDragStart(event, '${t.id}')" 
+                        ondragover="onDragOver(event)" 
+                        ondrop="onDrop(event, '${t.id}')"
+                        style="cursor: ${isAdmin ? 'grab' : 'default'};">
+                        
+                        <td style="text-align:center;font-weight:bold;white-space:nowrap;">
+                            <div style="display:flex; align-items:center; justify-content:center; gap:6px;">
+                                <span>${idx + 1}</span>
+                                ${isAdmin ? `
+                                    <div style="display:inline-flex; flex-direction:column; gap:1px;">
+                                        <button type="button" onclick="moveTask('${t.id}', 'up')" title="انتقال به بالا" style="background:none; border:none; cursor:pointer; padding:0; line-height:1; font-size:11px; color:#475569;">▲</button>
+                                        <button type="button" onclick="moveTask('${t.id}', 'down')" title="انتقال به پایین" style="background:none; border:none; cursor:pointer; padding:0; line-height:1; font-size:11px; color:#475569;">▼</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </td>
+                        <td class="cell-readonly"><span id="task-description-${t.id}" class="${(unread||isFieldUnread(t,'description')) ? 'task-text-unread' : ''}">${t.description || '-'}</span></td>
+                        <td class="cell-readonly" style="vertical-align:middle;text-align:center;"><div class="assignee-badge-box" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 8px;background:#f1f5f9;border-radius:8px;border:1px solid #e2e8f0;">${assigneeDisp}</div></td>
+                        <td class="cell-readonly" style="white-space:nowrap;">${t.created_date || '-'}</td>
+                        <td class="cell-readonly" style="white-space:nowrap;">${t.due_date || '-'}</td>
+                        <td class="completion-date-cell ${!canEdit ? 'cell-readonly' : ''}">
+                            ${Number(t.progress)>=100 && canEdit ? `
+                                <div class="shamsi-group">
+                                    <select id="comp-y-${t.id}">
+                                        ${[1404, 1405, 1406, 1407].map(y => `<option value="${y}" ${compDateParts[0]==y?'selected':''}>${y}</option>`).join('')}
+                                    </select>
+                                    <select id="comp-m-${t.id}">
+                                        ${MONTHS.map((m, i) => {
+                                            const v = String(i+1).padStart(2,'0');
+                                            return `<option value="${v}" ${compDateParts[1]==v?'selected':''}>${m}</option>`;
+                                        }).join('')}
+                                    </select>
+                                    <select id="comp-d-${t.id}">
+                                        ${Array.from({length:31}, (_, i) => {
+                                            const v = String(i+1).padStart(2,'0');
+                                            return `<option value="${v}" ${compDateParts[2]==v?'selected':''}>${i+1}</option>`;
+                                        }).join('')}
+                                    </select>
+                                </div>
+                            ` : `<span>${completionDisplay}</span>`}
+                        </td>
+                        <td class="actions-cell ${!canEdit ? 'cell-readonly' : ''}">
+                            <div class="action-cell-content">
+                            <div class="progress-box ${isFieldUnread(t,'progress') ? 'field-unread' : ''}">
+                                
+                                <span class="progress-ring" aria-label="${t.progress || 0} درصد پیشرفت"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="meter" cx="20" cy="20" r="16" style="stroke-dashoffset:${100.53-(Math.max(0,Math.min(100,Number(t.progress)||0))*100.53/100)}"/></svg><b>${t.progress || 0}%</b></span>
+                                <input type="range" class="progress-slider" id="prog-range-${t.id}" min="0" max="100" value="${t.progress || 0}"
+                                    oninput="document.getElementById('prog-val-${t.id}').innerText = this.value + '%'"
+                                    ${!canEdit ? 'disabled' : ''}>
+                                <span id="prog-val-${t.id}" style="font-size:0.8rem;font-weight:bold;min-width:32px;">${t.progress || 0}%</span>
+                            </div>
+                            
+                            <textarea class="form-control ${isFieldUnread(t,'actions') ? 'field-unread' : ''}" id="actions-text-${t.id}" placeholder="شرح اقدام..." ${!canEdit ? 'disabled' : ''}>${t.actions || ''}</textarea>
+                            </div>
+                        </td>
+                        <td class="details-cell">
+                            <div class="details-cell-content">
+                            
+                            <textarea class="form-control ${isFieldUnread(t,'details') ? 'field-unread' : ''}" id="details-text-${t.id}" placeholder="توضیحات..." ${readOnlyGuest ? 'disabled' : ''}>${t.details || ''}</textarea>
+                            <div style="margin-top:6px;">
+                                ${Array.isArray(t.files) ? t.files.map((f, fIdx) => `
+                                    <div style="display:inline-flex; align-items:center; gap:4px; margin:2px;">
+                                        <a href="${f.url}" target="_blank" rel="noopener" class="file-link ${readOnlyGuest?'':(isFileRead(t,fIdx,f)?'file-read':'file-unread')}" onclick="markFileRead('${t.id}', ${fIdx}, event)">📎 ${f.name}</a>
+                                        ${isAdmin ? `<button type="button" class="btn btn-danger" style="padding:1px 4px;font-size:0.65rem;" onclick="removeFile('${t.id}', ${fIdx})">×</button>` : ''}
+                                    </div>
+                                `).join('') : ''}
+                            </div>
+                            <div style="margin-top:6px;">
+                                <input type="file" id="new-file-${t.id}" class="form-control" ${readOnlyGuest ? 'disabled' : ''} style="font-size:0.75rem; padding:3px;" multiple onchange="autoUploadRow('${t.id}', this)">
+                                <div id="upload-status-${t.id}" class="upload-status" hidden></div>
+                            </div>
+                            <div class="receipt-line">${receiptLineHtml(t)}</div>
+                            <div style="margin-top:8px; text-align: left;">
+                                ${readOnlyGuest ? '' : `<button class="btn btn-success btn-sm" onclick="saveTaskRow('${t.id}')">💾 ذخیره تغییرات</button>`}
+                            </div>
+                            </div>
+                        </td>
+                        ${isAdmin ? `
+                            <td style="text-align:center;">
+                                <button class="btn btn-danger btn-sm" onclick="removeTask('${t.id}')">حذف سطر</button>
+                            </td>
+                        ` : ''}
+                    </tr>
+                `;
+            }).join('');
+            tasks.forEach(t=>{['progress','actions','details','description'].forEach(f=>bindFieldAcknowledge(t.id,f));});
+            updateStatusSummary();
+            adjustActionHeights();
+        }        function appendAuthoredMessage(oldText, newText) {
+            const rawOld = String(oldText || '').trim();
+            const rawNew = String(newText || '').trim();
+            
+            // For non-admin users, enforce append-only validation
+            if (currentUser && currentUser.role !== 'admin') {
+                // If there's old text and new text doesn't start with it, it's an invalid edit
+                if (rawOld && !rawNew.startsWith(rawOld)) {
+                    throw new Error('شما فقط می‌توانید به انتهای متن اضافه کنید. ویرایش وسط متن مجاز نیست.');
+                }
+                // If old text exists but new text is empty (clearing), that's also invalid
+                if (rawOld && !rawNew) {
+                    throw new Error('شما نمی‌توانید متن را پاک کنید. فقط می‌توانید به انتهای آن اضافه کنید.');
+                }
+            }
+            
+            // If nothing changed, return old text
+            if (!rawNew || rawNew === rawOld) {
+                return oldText || '';
+            }
+            
+            // استخراج نام کاربر و زمان شمسی
+            let authorName = (currentUser && currentUser.name) ? currentUser.name : 'نامشخص';
+            let nowStr = '';
+            try {
+                if (typeof formatJalaliExact === 'function') {
+                    nowStr = formatJalaliExact(new Date());
+                } else {
+                    nowStr = new Date().toLocaleString('fa-IR');
+                }
+            } catch(e) {
+                nowStr = new Date().toLocaleString('fa-IR');
+            }
+
+            const header = `[ ${authorName} | ${nowStr} ]`;
+            const separator = 'ـــــــــــــــــــــــــــــــــــــ';
+            
+            // Check if this is an append operation
+            if (rawOld && rawNew.startsWith(rawOld)) {
+                // This is an append - extract the new part and stamp it
+                let messageBody = rawNew.substring(rawOld.length).trim();
+                if (!messageBody) {
+                    return oldText || '';
+                }
+                const entry = `${header}
+${messageBody}
+${separator}`;
+                return rawOld ? `${rawOld}
+
+${entry}` : entry;
+            } else {
+                // This is NOT an append - could be admin free edit or invalid user edit
+                // For admin: allow free edit, return raw text without stamp
+                if (currentUser && currentUser.role === 'admin') {
+                    return rawNew;
+                }
+                // For user: this should have been caught by validation above
+                // But just in case, throw error
+                throw new Error('ویرایش نامعتبر');
+            }
+        }
+
+
+
+        async function saveTaskRow(id) {
+            if (!currentUser || currentUser.role === 'guest') return;
+            const t = tasks.find(x => String(x.id) === String(id)); if (!t) return;
+            try {
+                const canEdit = currentUser.role === 'admin' || currentUser.role === 'user';
+                let completion_date = t.completion_date || '', progress = Number(t.progress)||0, actions=t.actions||'';
+                if (canEdit) {
+                    const y=document.getElementById(`comp-y-${id}`),m=document.getElementById(`comp-m-${id}`),d=document.getElementById(`comp-d-${id}`);
+                    if(y&&m&&d) completion_date=`${y.value}/${m.value.padStart(2,'0')}/${d.value.padStart(2,'0')}`;
+                    const p=document.getElementById(`prog-range-${id}`); if(p) progress=Number(p.value);
+                    const a=document.getElementById(`actions-text-${id}`);
+                    if(a) {
+                        actions = appendAuthoredMessage(t.actions, a.value);
+                    }
+                }
+                const de=document.getElementById(`details-text-${id}`);
+                let details = t.details || '';
+                if (de) {
+                    details = appendAuthoredMessage(t.details, de.value);
+                }
+                const result=await updateTask(id,{completion_date,progress,actions,details});
+                if(result.error) throw result.error;
+                await fetchTasks();
+                alert('تغییرات با موفقیت ذخیره شد.');
+            } catch(err){ alert('خطا در ذخیره تغییرات: '+(err.message||err)); console.error(err); }
+        }
+
+        // ==================== توابع جابجایی ردیف‌ها ====================
+
+        async function moveTask(taskId, direction) {
+            const idx = tasks.findIndex(t => t.id === taskId);
+            if (idx === -1) return;
+            
+            const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+            if (targetIdx < 0 || targetIdx >= tasks.length) return;
+            
+            const temp = tasks[idx];
+            tasks[idx] = tasks[targetIdx];
+            tasks[targetIdx] = temp;
+            
+            renderTable();
+            await saveNewOrderToDB();
+        }
+
+        let draggedTaskId = null;
+
+        function onDragStart(event, taskId) {
+            draggedTaskId = taskId;
+            event.dataTransfer.effectAllowed = 'move';
+        }
+
+        function onDragOver(event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+        }
+
+        async function onDrop(event, targetTaskId) {
+            event.preventDefault();
+            if (!draggedTaskId || draggedTaskId === targetTaskId) return;
+
+            const oldIdx = tasks.findIndex(t => t.id === draggedTaskId);
+            const newIdx = tasks.findIndex(t => t.id === targetTaskId);
+            
+            if (oldIdx === -1 || newIdx === -1) return;
+
+            const [movedItem] = tasks.splice(oldIdx, 1);
+            tasks.splice(newIdx, 0, movedItem);
+
+            draggedTaskId = null;
+            renderTable();
+            await saveNewOrderToDB();
+        }
+
+        async function saveNewOrderToDB() {
+            for (let i = 0; i < tasks.length; i++) {
+                tasks[i].order_index = i + 1;
+                await db.from('tasks').update({ order_index: i + 1 }).eq('id', tasks[i].id);
+            }
+        }
+
+        async function removeFile(taskId, fileIdx) {
+            if (!currentUser || currentUser.role !== 'admin') { alert('حذف فایل فقط برای مدیر مجاز است.'); return; }
+            if (!confirm('این فایل حذف شود؟')) return;
+            try {
+                const t = tasks.find(x => x.id === taskId);
+                if (!t) return;
+                const files = [...(t.files || [])];
+                files.splice(fileIdx, 1);
+                const { error } = await updateTask(taskId, { files });
+                if (error) throw error;
+                await fetchTasks();
+            } catch (err) {
+                alert('خطا در حذف فایل: ' + (err.message || err));
+            }
+        }
+
+        function openNewTaskModal() {
+            const now = new Date();
+            const jToday = toJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+            initShamsiSelect('reg', jToday);
+            initShamsiSelect('due', jToday);
+            newTaskUploaded=[]; newTaskDraftId=null; const nf=document.getElementById('task-files'); if(nf)nf.value=''; const ns=document.getElementById('new-task-upload-status'); if(ns)ns.hidden=true; document.getElementById('task-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('task-modal').style.display = 'none';
+        }
+
+        let newTaskUploaded = []; let newTaskDraftId = null;
+        async function handleSaveTask(e) {
+            e.preventDefault(); const btn=document.getElementById('btn-save'); btn.innerText='در حال ذخیره...'; btn.disabled=true;
+            try {
+                const description=document.getElementById('task-desc').value, assignee=document.getElementById('task-assignee').value, details=document.getElementById('task-details').value;
+                const created_date=`${document.getElementById('reg-y').value}/${document.getElementById('reg-m').value.padStart(2,'0')}/${document.getElementById('reg-d').value.padStart(2,'0')}`;
+                const due_date=`${document.getElementById('due-y').value}/${document.getElementById('due-m').value.padStart(2,'0')}/${document.getElementById('due-d').value.padStart(2,'0')}`;
+                newTaskUploaded=newTaskUploaded.map(f=>({...f,uploader:f.uploader||currentUser.key}));
+                const now=new Date().toISOString(), record={description,assignee,created_date,due_date,details,files:newTaskUploaded,progress:0,actions:'',completion_date:'',order_index:tasks.length+1,updated_at:now,updated_by:currentUser.key};
+                let result; if(newTaskDraftId){result=await updateTask(newTaskDraftId,record)}else{result=await db.from('tasks').insert([record]);if(result.error && /updated_at|updated_by|column/i.test(result.error.message)){delete record.updated_at;delete record.updated_by;result=await db.from('tasks').insert([record])}}
+                if(result.error) throw result.error;
+                newTaskUploaded=[]; newTaskDraftId=null; document.getElementById('task-form').reset(); closeModal(); await fetchTasks(); alert('تغییرات با موفقیت ذخیره شد.');
+            } catch(err){alert('خطا در ثبت فعالیت: '+(err.message||err));console.error(err)}
+            finally{btn.innerText='ذخیره فعالیت';btn.disabled=false}
+        }
+
+        async function removeTask(id) {
+            if (!confirm('این فعالیت به طور کامل حذف شود؟')) return;
+            try {
+                const { error } = await db.from('tasks').delete().eq('id', id);
+                if (error) throw error;
+                await fetchTasks();
+            } catch (err) {
+                alert('خطا در حذف فعالیت: ' + (err.message || err));
+            }
+        }
+
+        function convertPageDigits(){
+            const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+            while(n=walker.nextNode()) if(n.parentElement&&!['SCRIPT','STYLE'].includes(n.parentElement.tagName)) n.nodeValue=toFaDigits(n.nodeValue);
+        }
+        window.addEventListener('load', () => { adjustActionHeights(); convertPageDigits(); });
+        window.addEventListener('resize', () => requestAnimationFrame(adjustActionHeights));
+
+        // بررسی وضعیت ورود قبلی کاربر
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('esfandiar_user');
+            if (saved) {
+                currentUser = JSON.parse(saved);
+                document.getElementById('login-modal').style.display = 'none';
+                setupInterface();
+                loginAlertShown = false;
+                fetchTasks({showUnreadPopup:true});
+                startTaskSync();
+            } else {
+                resetLoginForm();
+            }
+        });
+    </script>
+</body>
+</html>
