@@ -373,13 +373,80 @@
         }
 
         const USERS = {
-            'mahbod': { name: 'مهندس مهبد', title: 'مدیر پروژه', role: 'admin' },
-            'user1': { name: 'مهندس هاشمی', title: 'رئیس کارگاه', role: 'user' },
-            'user2': { name: 'کاربر دو', title: 'مهندس اجرا', role: 'user' },
-            'user3': { name: 'کاربر سه', title: 'دفتر فنی', role: 'user' },
-            'user4': { name: 'مهندس نورانی', title: 'مشاور اجرا', role: 'user' },
-            'guest': { name: 'مهمان', title: 'فقط خواندنی', role: 'guest' }
-        };
+    'mahbod': { name: 'مهندس مهبد', title: 'مدیر پروژه', role: 'admin', phone: '09122173188' },
+    'user1': { name: 'مهندس هاشمی', title: 'رئیس کارگاه', role: 'user', phone: '09120438753' },
+    'user2': { name: 'کاربر دو', title: 'مهندس اجرا', role: 'user', phone: '' },
+    'user3': { name: 'کاربر سه', title: 'دفتر فنی', role: 'user', phone: '' },
+    'user4': { name: 'مهندس نورانی', title: 'مشاور اجرا', role: 'user', phone: '09127075994' },
+    'guest': { name: 'مهمان', title: 'فقط خواندنی', role: 'guest', phone: '' }
+};
+
+// ==========================================
+// سامانه ارسال پیامک کاوه‌نگار (پروژه اسفندیار)
+// ==========================================
+const KAVENEGAR_API_KEY = '6B6B72506265412F4831474A54306B467543494B524F2B30504C42483736564A66586F626B536C444735343D';
+
+function cleanSenderName(name) {
+    if (!name) return 'نامشخص';
+    return name.replace(/\s+/g, '‌').trim();
+}
+
+async function sendKavenegarNotification(template, rowNumber, senderUserKey) {
+    try {
+        const sender = USERS[senderUserKey] || { name: 'کاربر' };
+        const senderName = cleanSenderName(sender.name);
+        const token = encodeURIComponent(String(rowNumber || 'نامشخص'));
+        const token2 = encodeURIComponent(senderName);
+
+        const recipients = Object.entries(USERS)
+            .filter(([key, u]) => key !== senderUserKey && u.phone && u.phone.trim().length >= 10)
+            .map(([_, u]) => u.phone.trim());
+
+        if (recipients.length === 0) {
+            console.log('📱 کاوه‌نگار: گیرنده‌ای برای ارسال پیامک یافت نشد.');
+            return;
+        }
+
+        console.log(`📱 کاوه‌نگار: ارسال پترن [${template}] ردیف ${rowNumber} به:`, recipients);
+
+        for (const phone of recipients) {
+            const rawUrl = `https://api.kavenegar.com/v1/${KAVENEGAR_API_KEY}/verify/lookup.json?receptor=${phone}&token=${token}&token2=${token2}&template=${template}`;
+
+            try {
+                const res = await fetch(rawUrl, { method: 'GET', mode: 'cors' });
+                if (res.ok) {
+                    const data = await res.json();
+                    console.log(`✅ پیامک به شماره ${phone} ارسال شد:`, data);
+                    continue;
+                }
+            } catch (errDirect) {
+                try {
+                    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(rawUrl)}`;
+                    const pRes = await fetch(proxyUrl);
+                    if (pRes.ok) {
+                        const pData = await pRes.json();
+                        console.log(`✅ پیامک از طریق پروکسی به ${phone} ارسال شد:`, pData);
+                        continue;
+                    }
+                } catch (errProxy) {
+                    console.error(`❌ خطا در ارسال پیامک به ${phone}:`, errProxy);
+                }
+            }
+        }
+    } catch (e) {
+        console.error('❌ خطای کلی در sendKavenegarNotification:', e);
+    }
+}
+
+
+        
+    'mahbod': { name: 'مهندس مهبد', title: 'مدیر پروژه', role: 'admin', phone: '09122173188' },
+    'user1': { name: 'مهندس هاشمی', title: 'رئیس کارگاه', role: 'user', phone: '09120438753' },
+    'user2': { name: 'کاربر دو', title: 'مهندس اجرا', role: 'user', phone: '' },
+    'user3': { name: 'کاربر سه', title: 'دفتر فنی', role: 'user', phone: '' },
+    'user4': { name: 'مهندس نورانی', title: 'مشاور اجرا', role: 'user', phone: '09127075994' },
+    'guest': { name: 'مهمان', title: 'فقط خواندنی', role: 'guest', phone: '' }
+};
 
         // ===== رمز عبور کاربران عادی (فقط هش SHA-256 ذخیره می‌شود، نه متن خام) =====
         // الگوی هش:  sha256( username + ":" + password )   ← salt همان نام کاربری است (per-user)
@@ -993,7 +1060,10 @@
             xhr.onerror=()=>reject(new Error('خطای شبکه هنگام آپلود فایل'));xhr.onabort=()=>reject(new Error('آپلود لغو شد'));xhr.send(file);
         })}
         async function autoUploadRow(id,input){const t=tasks.find(x=>String(x.id)===String(id));if(!t||!input.files?.length)return;const widget=document.getElementById(`upload-status-${id}`);input.disabled=true;
-            try{for(const file of Array.from(input.files)){uploadWidget(widget,'progress',0,`در حال آپلود ${escapeHtml(file.name)}`);const uploaded=await uploadToStorage(file,p=>uploadWidget(widget,'progress',p,`در حال آپلود ${escapeHtml(file.name)}`));uploaded.uploader=currentUser.key;uploaded.uploaded_by=currentUser.key;uploaded.uploadedBy=currentUser.username||currentUser.key;const files=[...(t.files||[]),uploaded];const {error}=await updateTask(id,{files});if(error)throw error;t.files=files;uploadWidget(widget,'success',100,'آپلود شد ✅');renderTable();}
+            try{for(const file of Array.from(input.files)){uploadWidget(widget,'progress',0,`در حال آپلود ${escapeHtml(file.name)}`);const uploaded=await uploadToStorage(file,p=>uploadWidget(widget,'progress',p,`در حال آپلود ${escapeHtml(file.name)}`));uploaded.uploader=currentUser.key;uploaded.uploaded_by=currentUser.key;uploaded.uploadedBy=currentUser.username||currentUser.key;const files=[...(t.files||[]),uploaded];const {error}=await updateTask(id,{files});if(error)throw error;
+                const taskObj=tasks.find(x=>String(x.id)===String(id));
+                const rowNum=taskObj ? (taskObj.row_number || taskObj.order_index || id) : id;
+                sendKavenegarNotification('Esfandiar',rowNum,currentUser ? currentUser.key : 'guest');t.files=files;uploadWidget(widget,'success',100,'آپلود شد ✅');renderTable();}
             }catch(err){uploadWidget(widget,'error',0,`خطا: ${escapeHtml(err.message||err)}`);console.error(err)}finally{input.disabled=false}}
         async function ensureNewTaskDraft(){
             if(newTaskDraftId)return newTaskDraftId;
@@ -1253,6 +1323,9 @@ ${entry}` : entry;
                 }
                 const result=await updateTask(id,{completion_date,progress,actions,details});
                 if(result.error) throw result.error;
+                const taskObj=tasks.find(x=>String(x.id)===String(id));
+                const rowNum=taskObj ? (taskObj.row_number || taskObj.order_index || id) : id;
+                sendKavenegarNotification('Esfandiar',rowNum,currentUser ? currentUser.key : 'guest');
                 await fetchTasks();
                 alert('تغییرات با موفقیت ذخیره شد.');
             } catch(err){ alert('خطا در ذخیره تغییرات: '+(err.message||err)); console.error(err); }
