@@ -1182,6 +1182,8 @@
                     throw new Error('شما نمی‌توانید متن را پاک کنید. فقط می‌توانید به انتهای آن اضافه کنید.');
                 }
             }
+            
+            // If nothing changed, return old text
             if (!rawNew || rawNew === rawOld) {
                 return oldText || '';
             }
@@ -1202,22 +1204,29 @@
             const header = `[ ${authorName} | ${nowStr} ]`;
             const separator = 'ـــــــــــــــــــــــــــــــــــــ';
             
-            // اگر قبلاً پیامی بوده و کاربر متن جدیدی به آن افزوده یا ویرایش کرده
-            // متن پیام جدید ثبت‌شده:
-            let messageBody = rawNew;
+            // Check if this is an append operation
             if (rawOld && rawNew.startsWith(rawOld)) {
-                messageBody = rawNew.substring(rawOld.length).trim();
-            }
-            if (!messageBody) {
-                return oldText || '';
-            }
-
-            const entry = `${header}
+                // This is an append - extract the new part and stamp it
+                let messageBody = rawNew.substring(rawOld.length).trim();
+                if (!messageBody) {
+                    return oldText || '';
+                }
+                const entry = `${header}
 ${messageBody}
 ${separator}`;
-            return rawOld ? `${rawOld}
+                return rawOld ? `${rawOld}
 
 ${entry}` : entry;
+            } else {
+                // This is NOT an append - could be admin free edit or invalid user edit
+                // For admin: allow free edit, return raw text without stamp
+                if (currentUser && currentUser.role === 'admin') {
+                    return rawNew;
+                }
+                // For user: this should have been caught by validation above
+                // But just in case, throw error
+                throw new Error('ویرایش نامعتبر');
+            }
         }
 
 
@@ -1234,25 +1243,13 @@ ${entry}` : entry;
                     const p=document.getElementById(`prog-range-${id}`); if(p) progress=Number(p.value);
                     const a=document.getElementById(`actions-text-${id}`);
                     if(a) {
-                        if (currentUser.role === 'admin') {
-                            // Admin can freely edit - save exact text
-                            actions = a.value;
-                        } else {
-                            // User must follow append-only validation
-                            actions = appendAuthoredMessage(t.actions, a.value);
-                        }
+                        actions = appendAuthoredMessage(t.actions, a.value);
                     }
                 }
                 const de=document.getElementById(`details-text-${id}`);
                 let details = t.details || '';
                 if (de) {
-                    if (currentUser.role === 'admin') {
-                        // Admin can freely edit details
-                        details = de.value;
-                    } else {
-                        // User must follow append-only validation
-                        details = appendAuthoredMessage(t.details, de.value);
-                    }
+                    details = appendAuthoredMessage(t.details, de.value);
                 }
                 const result=await updateTask(id,{completion_date,progress,actions,details});
                 if(result.error) throw result.error;
