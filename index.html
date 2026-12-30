@@ -1312,7 +1312,9 @@ ${entry}` : entry;
         }
 
         async function removeFile(taskId, fileIdx) {
-            if (!currentUser || currentUser.role !== 'admin') { alert('حذف فایل فقط برای مدیر مجاز است.'); return; }
+            if (!currentUser || currentUser.role !== 'admin') { alert('حذف فایل فقط برای مدیر مجاز است.'); 
+    try { sendKavenegarNotification("Esfandiar", id, currentUser && currentUser.key); } catch(e){}
+    return; }
             if (!confirm('این فایل حذف شود؟')) return;
             try {
                 const t = tasks.find(x => x.id === taskId);
@@ -1387,6 +1389,54 @@ ${entry}` : entry;
                 resetLoginForm();
             }
         });
-    </script>
+    
+
+// --- KAVENEGAR SMS INTEGRATION ---
+const KAVENEGAR_API_KEY = '6B6B72506265412F4831474A54306B467543494B524F2B30504C42483736564A66586F626B536C444735343D';
+const KAVENEGAR_NUMBERS = {
+    'mahbod': '09122173188',
+    'user1': '09120438753',
+    'user4': '09127075994'
+};
+
+function cleanSenderName(key) {
+    const names = {
+        'mahbod': 'مهبد (مدیر)',
+        'user1': 'مهندس هاشمی',
+        'user2': 'مهندس اجرا',
+        'user3': 'دفتر فنی',
+        'user4': 'مهندس نورانی'
+    };
+    return names[key] || key;
+}
+
+async function sendKavenegarNotification(template, rowNumber, senderKey) {
+    try {
+        const senderName = cleanSenderName(senderKey);
+        const token = encodeURIComponent(String(rowNumber || 'نامشخص'));
+        const token2 = encodeURIComponent(senderName);
+        
+        const recipients = Object.entries(KAVENEGAR_NUMBERS)
+            .filter(([k, num]) => k !== senderKey && num && num.trim().length >= 10)
+            .map(([_, num]) => num);
+            
+        if (recipients.length === 0) return;
+        
+        for (const receptor of recipients) {
+            const url = `https://api.kavenegar.com/v1/${KAVENEGAR_API_KEY}/verify/lookup.json?receptor=${receptor}&token=${token}&token2=${token2}&template=${template}`;
+            try {
+                await fetch(url, { method: 'GET' });
+            } catch (err) {
+                const proxyUrl = `https://api.allorigins.win/raw?url=` + encodeURIComponent(url);
+                fetch(proxyUrl).catch(() => {});
+            }
+        }
+    } catch (e) {
+        console.error('Kavenegar error:', e);
+    }
+}
+// --- END KAVENEGAR ---
+
+</script>
 </body>
 </html>
