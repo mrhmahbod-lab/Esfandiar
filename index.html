@@ -993,7 +993,7 @@
             xhr.onerror=()=>reject(new Error('خطای شبکه هنگام آپلود فایل'));xhr.onabort=()=>reject(new Error('آپلود لغو شد'));xhr.send(file);
         })}
         async function autoUploadRow(id,input){const t=tasks.find(x=>String(x.id)===String(id));if(!t||!input.files?.length)return;const widget=document.getElementById(`upload-status-${id}`);input.disabled=true;
-            try{for(const file of Array.from(input.files)){uploadWidget(widget,'progress',0,`در حال آپلود ${escapeHtml(file.name)}`);const uploaded=await uploadToStorage(file,p=>uploadWidget(widget,'progress',p,`در حال آپلود ${escapeHtml(file.name)}`));uploaded.uploader=currentUser.key;uploaded.uploaded_by=currentUser.key;uploaded.uploadedBy=currentUser.username||currentUser.key;const files=[...(t.files||[]),uploaded];const {error}=await updateTask(id,{files});if(error)throw error;t.files=files;uploadWidget(widget,'success',100,'آپلود شد ✅');renderTable();}
+            try{for(const file of Array.from(input.files)){uploadWidget(widget,'progress',0,`در حال آپلود ${escapeHtml(file.name)}`);const uploaded=await uploadToStorage(file,p=>uploadWidget(widget,'progress',p,`در حال آپلود ${escapeHtml(file.name)}`));uploaded.uploader=currentUser.key;uploaded.uploaded_by=currentUser.key;uploaded.uploadedBy=currentUser.username||currentUser.key;const files=[...(t.files||[]),uploaded];const {error}=await updateTask(id,{files});if(error)throw error;t.files=files;uploadWidget(widget,'success',100,'آپلود شد ✅');renderTable();notifyTaskUpdate(id);}
             }catch(err){uploadWidget(widget,'error',0,`خطا: ${escapeHtml(err.message||err)}`);console.error(err)}finally{input.disabled=false}}
         async function ensureNewTaskDraft(){
             if(newTaskDraftId)return newTaskDraftId;
@@ -1254,6 +1254,7 @@ ${entry}` : entry;
                 const result=await updateTask(id,{completion_date,progress,actions,details});
                 if(result.error) throw result.error;
                 await fetchTasks();
+                notifyTaskUpdate(id);
                 alert('تغییرات با موفقیت ذخیره شد.');
             } catch(err){ alert('خطا در ذخیره تغییرات: '+(err.message||err)); console.error(err); }
         }
@@ -1312,9 +1313,7 @@ ${entry}` : entry;
         }
 
         async function removeFile(taskId, fileIdx) {
-            if (!currentUser || currentUser.role !== 'admin') { alert('حذف فایل فقط برای مدیر مجاز است.'); 
-    try { sendKavenegarNotification("Esfandiar", id, currentUser && currentUser.key); } catch(e){}
-    return; }
+            if (!currentUser || currentUser.role !== 'admin') { alert('حذف فایل فقط برای مدیر مجاز است.'); return; }
             if (!confirm('این فایل حذف شود؟')) return;
             try {
                 const t = tasks.find(x => x.id === taskId);
@@ -1389,53 +1388,56 @@ ${entry}` : entry;
                 resetLoginForm();
             }
         });
-    
 
-// --- KAVENEGAR SMS INTEGRATION ---
-const KAVENEGAR_API_KEY = '6B6B72506265412F4831474A54306B467543494B524F2B30504C42483736564A66586F626B536C444735343D';
-const KAVENEGAR_NUMBERS = {
-    'mahbod': '09122173188',
-    'user1': '09120438753',
-    'user4': '09127075994'
-};
 
-function cleanSenderName(key) {
-    const names = {
-        'mahbod': 'مهبد (مدیر)',
-        'user1': 'مهندس هاشمی',
-        'user2': 'مهندس اجرا',
-        'user3': 'دفتر فنی',
-        'user4': 'مهندس نورانی'
-    };
-    return names[key] || key;
-}
+        // --- KAVENEGAR SMS INTEGRATION ---
+        const KAVENEGAR_API_KEY = '6B6B72506265412F4831474A54306B467543494B524F2B30504C42483736564A66586F626B536C444735343D';
+        const KAVENEGAR_NUMBERS = {
+            mahbod: '09122173188',
+            user1: '09120438753',
+            user4: '09127075994'
+        };
 
-async function sendKavenegarNotification(template, rowNumber, senderKey) {
-    try {
-        const senderName = cleanSenderName(senderKey);
-        const token = encodeURIComponent(String(rowNumber || 'نامشخص'));
-        const token2 = encodeURIComponent(senderName);
-        
-        const recipients = Object.entries(KAVENEGAR_NUMBERS)
-            .filter(([k, num]) => k !== senderKey && num && num.trim().length >= 10)
-            .map(([_, num]) => num);
-            
-        if (recipients.length === 0) return;
-        
-        for (const receptor of recipients) {
-            const url = `https://api.kavenegar.com/v1/${KAVENEGAR_API_KEY}/verify/lookup.json?receptor=${receptor}&token=${token}&token2=${token2}&template=${template}`;
+        function getKavenegarSenderName(key) {
+            const names = {
+                mahbod: 'مهبد (مدیر)',
+                user1: 'مهندس هاشمی',
+                user2: 'مهندس اجرا',
+                user3: 'دفتر فنی',
+                user4: 'مهندس نورانی'
+            };
+            return names[key] || (typeof currentUser !== 'undefined' && currentUser ? currentUser.name : key);
+        }
+
+        async function sendKavenegarNotification(rowNumber, senderKey) {
             try {
-                await fetch(url, { method: 'GET' });
-            } catch (err) {
-                const proxyUrl = `https://api.allorigins.win/raw?url=` + encodeURIComponent(url);
-                fetch(proxyUrl).catch(() => {});
+                if (!senderKey || !KAVENEGAR_NUMBERS[senderKey]) return;
+                const senderName = getKavenegarSenderName(senderKey);
+                const recipients = Object.entries(KAVENEGAR_NUMBERS)
+                    .filter(([key, number]) => key !== senderKey && typeof number === 'string' && number.trim().length >= 10)
+                    .map(([, number]) => number.trim());
+                if (!recipients.length) return;
+
+                for (const receptor of recipients) {
+                    const url = `https://api.kavenegar.com/v1/${encodeURIComponent(KAVENEGAR_API_KEY)}/verify/lookup.json?receptor=${encodeURIComponent(receptor)}&token=${encodeURIComponent(String(rowNumber || ''))}&token2=${encodeURIComponent(senderName)}&template=Esfandiar`;
+                    try {
+                        await fetch(url, { method: 'GET' });
+                    } catch (err) {
+                        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+                        fetch(proxyUrl).catch(() => {});
+                    }
+                }
+            } catch (e) {
+                console.error('Kavenegar SMS error:', e);
             }
         }
-    } catch (e) {
-        console.error('Kavenegar error:', e);
-    }
-}
-// --- END KAVENEGAR ---
+
+        function notifyTaskUpdate(id) {
+            const task = tasks.find(x => String(x.id) === String(id));
+            const rowNumber = task && task.order_index ? Number(task.order_index) : tasks.findIndex(x => String(x.id) === String(id)) + 1;
+            sendKavenegarNotification(rowNumber || id, currentUser && currentUser.key);
+        }
+        // --- END KAVENEGAR ---
 
 </script>
 </body>
