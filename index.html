@@ -1390,7 +1390,7 @@ ${entry}` : entry;
         });
 
 
-        // --- KAVENEGAR SMS INTEGRATION (FIXED) ---
+        // --- KAVENEGAR SMS INTEGRATION (REVISED V6 - FIXED 431) ---
 const KAVENEGAR_API_KEY = '6B6B72506265412F4831474A54306B467543494B524F2B30504C42483736564A66586F626B536C444735343D';
 const KAVENEGAR_NUMBERS = {
     'mahbod': '09122173188',
@@ -1402,20 +1402,23 @@ const KAVENEGAR_NUMBERS = {
 
 function getKavenegarSenderName(key) {
     const names = {
-        'mahbod': 'مهبد (مدیر)',
-        'user1': 'مهندس هاشمی',
-        'user2': 'مهندس اجرا',
-        'user3': 'دفتر فنی',
-        'user4': 'مهندس نورانی'
+        'mahbod': 'مهبد_مدیر',
+        'user1': 'مهندس_هاشمی',
+        'user2': 'مهندس_اجرا',
+        'user3': 'دفتر_فنی',
+        'user4': 'مهندس_نورانی'
     };
-    return names[key] || (typeof currentUser !== 'undefined' && currentUser ? currentUser.name : key);
+    const rawName = names[key] || (typeof currentUser !== 'undefined' && currentUser && currentUser.name ? currentUser.name : (key || 'همکار'));
+    // کاوه‌نگار در verify/lookup فاصله‌ها را خطای ۴۳۱ می‌دهد، بنابراین فاصله‌ها را با زیرخط جایگزین می‌کنیم
+    return String(rawName).trim().replace(/\s+/g, '_');
 }
 
 async function sendKavenegarNotification(rowNumber, senderKey) {
     try {
         const actualSenderKey = (senderKey && KAVENEGAR_NUMBERS[senderKey]) ? senderKey : 'mahbod';
         const senderName = getKavenegarSenderName(actualSenderKey);
-        const tokenVal = String(rowNumber || '1');
+        // توکن اول فقط عدد یا شناسه ردیف بدون فاصله
+        const rowVal = String(rowNumber || '1').trim().replace(/\s+/g, '');
         
         // استخراج گیرندگان غیر از فرستنده
         const recipients = Object.entries(KAVENEGAR_NUMBERS)
@@ -1427,10 +1430,10 @@ async function sendKavenegarNotification(rowNumber, senderKey) {
         if (!uniqueRecipients.length) return;
 
         for (const receptor of uniqueRecipients) {
-            const url = `https://api.kavenegar.com/v1/${encodeURIComponent(KAVENEGAR_API_KEY)}/verify/lookup.json?receptor=${encodeURIComponent(receptor)}&token=${encodeURIComponent(tokenVal)}&token2=${encodeURIComponent(senderName)}&template=Esfandiar`;
+            const url = `https://api.kavenegar.com/v1/${encodeURIComponent(KAVENEGAR_API_KEY)}/verify/lookup.json?receptor=${encodeURIComponent(receptor)}&token=${encodeURIComponent(rowVal)}&token2=${encodeURIComponent(senderName)}&template=Esfandiar`;
             
             try {
-                console.log('Sending Kavenegar SMS to:', receptor, 'token:', tokenVal, 'token2:', senderName);
+                console.log('Sending Kavenegar SMS to:', receptor, 'token:', rowVal, 'token2:', senderName);
                 const res = await fetch(url, { method: 'GET' });
                 const data = await res.json().catch(() => ({}));
                 console.log('Kavenegar response:', data);
@@ -1447,10 +1450,10 @@ async function sendKavenegarNotification(rowNumber, senderKey) {
 
 function notifyTaskUpdate(id) {
     try {
-        const task = tasks.find(x => String(x.id) === String(id));
-        const rowNumber = task && task.order_index ? Number(task.order_index) : (tasks.findIndex(x => String(x.id) === String(id)) + 1);
-        const sKey = currentUser ? currentUser.key : 'mahbod';
-        sendKavenegarNotification(rowNumber || id, sKey);
+        const task = typeof tasks !== 'undefined' && tasks ? tasks.find(x => String(x.id) === String(id)) : null;
+        const rowNumber = task && task.order_index ? Number(task.order_index) : (task ? (tasks.findIndex(x => String(x.id) === String(id)) + 1) : (id || 1));
+        const sKey = (typeof currentUser !== 'undefined' && currentUser && currentUser.key) ? currentUser.key : 'mahbod';
+        sendKavenegarNotification(rowNumber, sKey);
     } catch (e) {
         console.error('notifyTaskUpdate error:', e);
     }
