@@ -1390,12 +1390,13 @@ ${entry}` : entry;
         });
 
 
-        
-// --- KAVENEGAR SMS INTEGRATION (FIXED & ROBUST) ---
+        // --- KAVENEGAR SMS INTEGRATION (FIXED) ---
 const KAVENEGAR_API_KEY = '6B6B72506265412F4831474A54306B467543494B524F2B30504C42483736564A66586F626B536C444735343D';
 const KAVENEGAR_NUMBERS = {
     'mahbod': '09122173188',
     'user1': '09120438753',
+    'user2': '09120438753',
+    'user3': '09120438753',
     'user4': '09127075994'
 };
 
@@ -1403,8 +1404,8 @@ function getKavenegarSenderName(key) {
     const names = {
         'mahbod': 'مهبد (مدیر)',
         'user1': 'مهندس هاشمی',
-        'user2': 'کاربر دو',
-        'user3': 'کاربر سه',
+        'user2': 'مهندس اجرا',
+        'user3': 'دفتر فنی',
         'user4': 'مهندس نورانی'
     };
     return names[key] || (typeof currentUser !== 'undefined' && currentUser ? currentUser.name : key);
@@ -1412,14 +1413,16 @@ function getKavenegarSenderName(key) {
 
 async function sendKavenegarNotification(rowNumber, senderKey) {
     try {
-        if (!senderKey) return;
-        const senderName = getKavenegarSenderName(senderKey);
+        const actualSenderKey = (senderKey && KAVENEGAR_NUMBERS[senderKey]) ? senderKey : 'mahbod';
+        const senderName = getKavenegarSenderName(actualSenderKey);
+        const tokenVal = String(rowNumber || '1');
         
+        // استخراج گیرندگان غیر از فرستنده
         const recipients = Object.entries(KAVENEGAR_NUMBERS)
-            .filter(([key, number]) => key !== senderKey && typeof number === 'string' && number.trim().length >= 10)
+            .filter(([key, number]) => key !== actualSenderKey && typeof number === 'string' && number.trim().length >= 10)
             .map(([, number]) => number.trim());
             
-        // Remove duplicates just in case
+        // حذف شماره‌های تکراری با Set برای جلوگیری از ارسال چند پیامک به یک شماره
         const uniqueRecipients = [...new Set(recipients)];
         if (!uniqueRecipients.length) return;
 
@@ -1427,17 +1430,18 @@ async function sendKavenegarNotification(rowNumber, senderKey) {
             const url = `https://api.kavenegar.com/v1/${encodeURIComponent(KAVENEGAR_API_KEY)}/verify/lookup.json?receptor=${encodeURIComponent(receptor)}&token=${encodeURIComponent(tokenVal)}&token2=${encodeURIComponent(senderName)}&template=Esfandiar`;
             
             try {
+                console.log('Sending Kavenegar SMS to:', receptor, 'token:', tokenVal, 'token2:', senderName);
                 const res = await fetch(url, { method: 'GET' });
                 const data = await res.json().catch(() => ({}));
-                console.log('Kavenegar response for receptor', receptor, ':', data);
+                console.log('Kavenegar response:', data);
             } catch (err) {
-                console.warn('Kavenegar direct fetch failed, trying proxy:', err);
+                console.warn('Direct fetch failed, trying proxy fallback:', err);
                 const proxyUrl = `https://api.allorigins.win/raw?url=` + encodeURIComponent(url);
-                fetch(proxyUrl).catch(e => console.error('Kavenegar proxy error:', e));
+                fetch(proxyUrl).catch(e => console.error('Proxy fetch error:', e));
             }
         }
     } catch (e) {
-        console.error('Kavenegar SMS general error:', e);
+        console.error('Kavenegar general error:', e);
     }
 }
 
@@ -1452,7 +1456,6 @@ function notifyTaskUpdate(id) {
     }
 }
 // --- END KAVENEGAR ---
-
 
 </script>
 </body>
